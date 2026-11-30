@@ -328,6 +328,7 @@ h1, h2 { margin: 0; }
 .remotetext b { font-size: 13px; color: #FFFFFF; }
 .remoteaddr { font-variant-numeric: tabular-nums; color: var(--soft); overflow-wrap: anywhere; }
 .remotephones { color: var(--accent); }
+.remotetip { color: var(--soft); }
 .linkbtn { border: 0; padding: 0; background: none; color: var(--accent); font-size: 12px; text-decoration: underline; cursor: pointer; }
 .remoteerr { color: #FFB4A8; }
 .warnseg button { height: 28px; border-radius: 8px; padding: 0 9px; flex: 0 0 auto; font-size: 12px; }

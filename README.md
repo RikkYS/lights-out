@@ -8,6 +8,10 @@
   <a href="../../releases/latest"><b>⬇ Download for Windows</b></a> &nbsp;·&nbsp; free &nbsp;·&nbsp; no account &nbsp;·&nbsp; no admin rights
 </p>
 
+<p align="center">
+  <a href="../../actions/workflows/test.yml"><img src="https://github.com/RikkYS/lights-out/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+</p>
+
 ## Get started in 3 steps
 
 1. Download **Lights-Out-Setup** from [Releases](../../releases/latest) and run it.

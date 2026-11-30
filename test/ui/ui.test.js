@@ -168,6 +168,10 @@ for (const ending of ['shutdown', 'sleep', 'hibernate']) {
     assert.equal((await calls(page)).start[0].ending, ending);
     await jump(page, min(15) + 500);
     assert.equal(await visible(page, '#goodnight'), true);
+    // Nothing from the start screen may show through while Goodnight fades in.
+    assert.equal(await page.locator('#app.immersive').count(), 1);
+    await page.waitForTimeout(700); // real time: the panel hides after its 0.6 s CSS transition
+    assert.equal(await visible(page, '#panel'), false);
     assert.equal(await text(page, '#gnTitle'), 'Goodnight');
     assert.equal(await text(page, '#gnButton'), 'Keep my PC on');
     assert.equal((await calls(page)).power.length, 0);

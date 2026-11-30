@@ -248,7 +248,8 @@
 
     window.LO.motion.set(settings.motion);
     app.dataset.scene = settings.scene;
-    app.classList.toggle('immersive', running);
+    // Stays immersive through Goodnight, so the start panel can't show through the fade-in.
+    app.classList.toggle('immersive', running || over);
     for (const host of all('[data-scene-host]')) {
       const name = host.dataset.sceneHost;
       show(host, name === settings.scene);
