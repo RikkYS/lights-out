@@ -19,9 +19,9 @@
 3. Go to sleep. You get a warning first, then your PC shuts down, sleeps or hibernates.
 
 <p align="center">
-  <img src="docs/goodnight-demo.png" width="280" alt="The last seconds of a timer: the cat curls up, then Goodnight">
+  <img src="docs/goodnight-desktop.png" alt="A film ends while Lights Out counts down by the taskbar, then the whole screen fades to Goodnight and the PC turns off">
   <br>
-  <sub>The last seconds of a timer: the cat curls up, the lights go out, Goodnight.</sub>
+  <sub>The film ends, the warning comes, and the whole screen says Goodnight before the PC turns off.</sub>
 </p>
 
 ## What you get
