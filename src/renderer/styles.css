@@ -1,0 +1,398 @@
+/* Ported from the approved design (AppV3). The window is 420 x 810. */
+:root {
+  --bg: #0B1026;
+  --accent: #F3EBD3;
+  --ink: #0B1026;
+  --muted: #A3A7B5;
+  --soft: #C2C6D2;
+  --move: cubic-bezier(0.4, 0, 0.2, 1);
+  --font: 'Outfit Variable', Outfit, 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+@property --bg { syntax: '<color>'; inherits: true; initial-value: #0B1026; }
+html, body { margin: 0; padding: 0; overflow: hidden; background: #000; }
+button { font-family: inherit; color: inherit; }
+button:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
+button:active:not(:disabled) { transform: scale(0.97); }
+h1, h2 { margin: 0; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+#app {
+  width: 420px; height: 810px; position: relative; overflow: hidden;
+  font-family: var(--font); color: #FFFFFF; user-select: none;
+  background: var(--bg); transition: --bg 0.6s ease;
+}
+#app[data-scene="moon"]   { --bg: #0B1026; --accent: #F3EBD3; --ink: #0B1026; }
+#app[data-scene="cat"]    { --bg: #17142E; --accent: #F2B36B; --ink: #17142E; }
+#app[data-scene="aurora"] { --bg: #050B1A; --accent: #5FF0B0; --ink: #04140D; }
+#app[data-scene="rain"]   { --bg: #0E1A2E; --accent: #8FC3FF; --ink: #06182E; }
+
+/* Scene */
+#stage {
+  position: absolute; left: 24px; top: 62px; width: 372px; height: 220px;
+  transform: translate(var(--px, 0px), var(--py, 0px)) scale(0.92); transform-origin: 50% 0;
+  transition: top 0.7s var(--move), transform 0.7s var(--move);
+}
+.immersive #stage { top: 116px; transform: translate(var(--px, 0px), var(--py, 0px)) scale(1.13); }
+.scene { position: absolute; inset: 0; width: 372px; height: 220px; animation: ap-fadein 0.6s ease; }
+/* Pixel-art scenes: 128x72 art pixels, each 220/72 px, sharp. The art is a
+   little wider than the 372 px box, so about 3 art pixels stick out on each
+   side; the canvas also has 4 clear pixels all round the art (scenes/pixel.js).
+   Nothing clips the canvas: a clip, or the old object-fit crop, cut through
+   bright art and the browser let a 1 px sliver of it through as a thin line.
+   Now the canvas's own edge is clear and the art's edge is under the cover. */
+.scene canvas {
+  --t: calc(220px / 72);
+  position: absolute; display: block; image-rendering: pixelated;
+  left: calc((372px - 128 * var(--t)) / 2 - 4 * var(--t)); top: calc(-4 * var(--t));
+  width: calc(136 * var(--t)); height: calc(80 * var(--t));
+}
+/* The soft edges: the page colour laid over the scene's border, drawn by CSS
+   so it stays smooth (fading the big pixels themselves made stair steps). It
+   reaches 12 px past the box on every side, solid there, covering the art that
+   sticks out. It is one seamless piece (single untiled gradients, no border):
+   two shapes meeting on the box edge left a 1 px sliver showing through. */
+.scene::after {
+  content: ''; position: absolute; inset: -12px; pointer-events: none;
+  background:
+    linear-gradient(90deg, var(--bg) 19.4px, color-mix(in srgb, var(--bg) 60%, transparent) 38px, color-mix(in srgb, var(--bg) 20%, transparent) 56.6px, transparent 75.2px,
+      transparent calc(100% - 75.2px), color-mix(in srgb, var(--bg) 20%, transparent) calc(100% - 56.6px), color-mix(in srgb, var(--bg) 60%, transparent) calc(100% - 38px), var(--bg) calc(100% - 19.4px)),
+    linear-gradient(180deg, var(--bg) 19.7px, color-mix(in srgb, var(--bg) 50%, transparent) 29.6px, transparent 40.6px,
+      transparent calc(100% - 51.6px), color-mix(in srgb, var(--bg) 50%, transparent) calc(100% - 31.8px), var(--bg) calc(100% - 19.7px));
+  background-repeat: no-repeat;
+}
+.fade-y {
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 22%, #000 74%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 22%, #000 74%, transparent);
+}
+/* The vignette also carries a faint glow in the scene's colour behind the ring. */
+.vignette {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--accent) 11%, transparent) 0, transparent 26%),
+    radial-gradient(ellipse at 50% 30%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.45) 100%);
+}
+.immersive .vignette {
+  background:
+    radial-gradient(circle at 50% 62%, color-mix(in srgb, var(--accent) 12%, transparent) 0, transparent 34%),
+    radial-gradient(ellipse at 50% 30%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.45) 100%);
+}
+
+/* Title bar */
+.titlebar {
+  position: absolute; z-index: 20; top: 0; left: 0; right: 0; height: 56px;
+  padding: 12px 10px 8px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  -webkit-app-region: drag;
+}
+.brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.brand h1 {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase; color: #C9CCD6; white-space: nowrap;
+}
+/* A small crescent in the scene's colour. */
+.brand h1::before {
+  content: ''; width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+  box-shadow: inset -4px 2px 0 0 var(--accent); transform: rotate(-20deg);
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--accent) 60%, transparent));
+}
+.badge {
+  font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap;
+  padding: 3px 7px; border-radius: 8px; color: #FFD58A; border: 1px solid rgba(255,213,138,0.4); background: rgba(255,213,138,0.08);
+}
+.tools { display: flex; align-items: center; gap: 6px; -webkit-app-region: no-drag; }
+.icon {
+  width: 36px; height: 36px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+  cursor: pointer; padding: 0; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); color: #8E93A3;
+  backdrop-filter: blur(8px); transition: background-color 0.25s ease, color 0.25s ease;
+}
+.icon[aria-pressed="true"] { background: rgba(255,255,255,0.12); color: #FFFFFF; }
+.icon .off { display: none; }
+.icon[aria-pressed="false"] .on { display: none; }
+.icon[aria-pressed="false"] .off { display: inline; }
+#volume {
+  width: 50px; height: 36px; margin: 0; cursor: pointer; accent-color: var(--accent); background: transparent; opacity: 0.85;
+}
+#volume:hover, #volume:focus-visible { opacity: 1; }
+/* With the Dry run badge the title bar is full: tighten it a little. */
+.titlebar:has(#dryBadge:not([hidden])) #volume { width: 40px; }
+.titlebar:has(#dryBadge:not([hidden])) .brand h1 { letter-spacing: 0.1em; }
+.sep { width: 1px; height: 18px; background: rgba(255,255,255,0.12); margin: 0 2px; }
+.winbtn {
+  width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: #C9CCD6;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+}
+.winbtn:hover { background: rgba(255,255,255,0.1); color: #FFFFFF; }
+.winbtn.close:hover { background: #C42B1C; }
+
+/* Ring and flip digits */
+#ring {
+  position: absolute; z-index: 3; left: 50%; top: 262px; width: 128px; height: 128px; margin-left: -64px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  transition: top 0.7s var(--move), width 0.7s var(--move), height 0.7s var(--move), margin-left 0.7s var(--move);
+}
+.immersive #ring { top: 392px; width: 220px; height: 220px; margin-left: -110px; gap: 8px; }
+/* overflow: visible, or the arc's glow is cut off in a square. */
+.ringsvg { position: absolute; inset: 0; overflow: visible; }
+#ringArc {
+  stroke: var(--accent); transition: stroke-dashoffset 0.3s linear, stroke 0.6s ease;
+  filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 10px color-mix(in srgb, var(--accent) 45%, transparent));
+}
+/* Clock-face ticks around the ring while a timer runs. */
+#ring::before {
+  content: ''; position: absolute; inset: -9px; border-radius: 50%; opacity: 0; transition: opacity 0.7s ease;
+  background: repeating-conic-gradient(from -0.5deg, rgba(255,255,255,0.22) 0 1deg, transparent 1deg 6deg);
+  -webkit-mask: radial-gradient(circle, transparent calc(50% - 6px), #000 calc(50% - 5px), #000 calc(50% - 1px), transparent 50%);
+  mask: radial-gradient(circle, transparent calc(50% - 6px), #000 calc(50% - 5px), #000 calc(50% - 1px), transparent 50%);
+}
+.immersive #ring::before { opacity: 1; }
+#digits {
+  position: relative; display: flex; font-weight: 300; line-height: 1; letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums; font-size: 30px; transition: font-size 0.7s var(--move);
+}
+#digits.long { font-size: 22px; }
+.immersive #digits { font-size: 58px; font-weight: 200; }
+.immersive #digits.long { font-size: 44px; }
+.digit { display: inline-block; height: 1em; width: 0.6em; overflow: hidden; text-align: center; }
+.column { display: block; transition: transform 0.35s cubic-bezier(0.3, 0.7, 0.2, 1); }
+.column > span { display: block; height: 1em; }
+.colonchar { display: inline-block; width: 0.28em; text-align: center; opacity: 0.7; }
+#ringLabel {
+  position: relative; max-width: 80%; text-align: center; line-height: 1.25; font-size: 9px; color: #B9BDC9;
+  text-transform: uppercase; letter-spacing: 0.14em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow-wrap: anywhere; transition: font-size 0.7s ease;
+}
+.immersive #ringLabel { font-size: 11px; }
+
+/* Running view */
+#running {
+  position: absolute; left: 24px; right: 24px; bottom: 56px; z-index: 3;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; animation: ap-fadein 0.8s ease;
+}
+#runSummary {
+  font-size: 13px; color: #E2E4EA; text-align: center; overflow-wrap: anywhere;
+  padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10);
+}
+#runSummary:empty { display: none; }
+.status { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); height: 14px; }
+#soundStatus { display: flex; align-items: center; gap: 8px; }
+.bars { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+.bars i { width: 2px; height: 12px; border-radius: 1px; background: var(--muted); transform-origin: bottom; animation: ap-bar 0.9s ease-in-out infinite; }
+.bars i:nth-child(2) { animation-delay: 0.2s; }
+.bars i:nth-child(3) { animation-delay: 0.4s; }
+.runbuttons { display: flex; gap: 8px; margin-top: 4px; }
+/* The warning card takes over: nothing may peek out from behind it. */
+.warned #running { visibility: hidden; }
+/* On Goodnight only the window buttons stay. */
+.over .brand, .over .icon, .over .sep, .over #volume { visibility: hidden; }
+.ghost {
+  height: 40px; padding: 0 18px; border-radius: 20px; font-size: 14px; font-weight: 500; cursor: pointer;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: #FFFFFF; backdrop-filter: blur(10px);
+}
+.ghost.small { height: 30px; padding: 0 12px; font-size: 12px; }
+/* +15 min stands out from Cancel. */
+#snoozeBtn { border-color: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+
+/* Glass panel */
+#panel {
+  position: absolute; z-index: 4; left: 12px; right: 12px; bottom: 14px; padding: 18px 20px 20px; border-radius: 24px;
+  background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.10);
+  backdrop-filter: blur(20px) saturate(140%); display: flex; flex-direction: column; gap: 11px;
+  transition: opacity 0.5s ease, transform 0.6s ease, visibility 0s;
+}
+.immersive #panel {
+  opacity: 0; transform: translateY(40px); pointer-events: none; visibility: hidden;
+  transition: opacity 0.5s ease, transform 0.6s ease, visibility 0s 0.6s;
+}
+.chip {
+  border-radius: 12px; font-size: 13px; font-weight: 500; cursor: pointer; padding: 0 4px;
+  border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.02); color: var(--soft);
+  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease, transform 0.15s ease;
+}
+/* Selected buttons take the scene's colour. */
+.chip[aria-pressed="true"] { border-color: color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 17%, transparent); color: #FFFFFF; }
+.chip:hover:not(:disabled) { border-color: rgba(255,255,255,0.22); }
+.scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+/* Scene cards show a small picture of the scene (--thumb, set by app.js). */
+.scenechip {
+  height: 50px; border-radius: 14px; padding: 0 0 5px; position: relative; overflow: hidden; white-space: nowrap;
+  display: flex; align-items: flex-end; justify-content: center; font-size: 12px; font-weight: 600; color: #FFFFFF;
+  background: linear-gradient(180deg, transparent 30%, rgba(0,0,0,0.65)), var(--thumb, rgba(255,255,255,0.04)) center / cover;
+  image-rendering: pixelated; text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  border: 1px solid rgba(255,255,255,0.10); opacity: 0.72; transition: opacity 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+}
+.chip.scenechip[aria-pressed="true"] {
+  opacity: 1; border-color: var(--accent); background: linear-gradient(180deg, transparent 30%, rgba(0,0,0,0.65)), var(--thumb, rgba(255,255,255,0.04)) center / cover;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 18px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.scenechip:hover:not([aria-pressed="true"]) { opacity: 0.9; }
+.divider { height: 1px; background: rgba(255,255,255,0.08); margin: 2px 0; flex-shrink: 0; }
+.timerhead { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: -2px; }
+.timerhead h2 { font-size: 12px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #D4D7E0; flex-shrink: 0; }
+#idleSummary { font-size: 13px; color: #C9CCD6; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.segment { display: flex; gap: 2px; padding: 3px; border: 1px solid rgba(255,255,255,0.08); background: rgba(0,0,0,0.15); }
+.segment button {
+  flex: 1; border: 0; font-size: 13px; font-weight: 500; cursor: pointer; background: transparent; color: var(--soft); padding: 0 4px;
+  white-space: nowrap; transition: background-color 0.25s ease, color 0.25s ease, transform 0.15s ease;
+}
+.segment button[aria-pressed="true"] { font-weight: 600; background: color-mix(in srgb, var(--accent) 17%, transparent); color: #FFFFFF; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+.tabs { border-radius: 12px; }
+.tabs button { height: 34px; border-radius: 9px; }
+.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 2fr); gap: 8px; }
+.presets .chip { height: 40px; }
+#customBtn { grid-column: 4; }
+#customBox {
+  height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.32); background: rgba(255,255,255,0.10);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 3px;
+}
+#customLabel { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.step {
+  width: 32px; height: 32px; flex-shrink: 0; border-radius: 9px; border: 0; background: rgba(255,255,255,0.08);
+  color: #FFFFFF; font-size: 18px; font-weight: 500; cursor: pointer; padding: 0;
+}
+.step:disabled { opacity: 0.35; cursor: default; }
+.attime { display: flex; align-items: center; justify-content: center; gap: 10px; animation: ap-fadein 0.3s ease; }
+.stepbox {
+  width: 150px; height: 40px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08); background: rgba(0,0,0,0.15);
+  display: flex; align-items: center; justify-content: space-between; padding: 0 3px;
+}
+.stepbox span, .colon { font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.colon { color: var(--muted); }
+.jobs { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 8px; animation: ap-fadein 0.3s ease; }
+#jobCards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.jobcard { height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0 6px; color: #FFFFFF; }
+.jobcard b { font-size: 14px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jobcard small { font-size: 12px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jobnote { grid-column: 1 / -1; height: 54px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--muted); text-align: center; }
+#moreJobs { height: 54px; font-size: 20px; }
+.then { display: flex; align-items: center; gap: 10px; }
+.thenlabel { font-size: 13px; color: var(--muted); flex-shrink: 0; }
+.endings { flex: 1; border-radius: 10px; }
+.endings button { height: 30px; border-radius: 8px; }
+.safe { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.safe svg { flex-shrink: 0; stroke: var(--accent); }
+#startError { height: 16px; line-height: 16px; font-size: 12px; color: #FFB4A8; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.cta {
+  margin-top: 4px; width: 100%; height: 52px; flex-shrink: 0; border-radius: 26px; border: 0; font-size: 16px; font-weight: 600;
+  cursor: pointer; color: var(--ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent), #FFFFFF 18%), var(--accent));
+  transition: background-color 0.6s ease, transform 0.15s ease; animation: lo-breathe 2.8s ease-in-out infinite;
+}
+.cta:disabled { opacity: 0.45; cursor: default; animation: none; }
+.immersive .cta { animation: none; }
+
+/* Program picker */
+#jobPicker {
+  position: absolute; z-index: 8; left: 12px; right: 12px; bottom: 14px; height: 470px; padding: 16px; border-radius: 24px;
+  background: #14161F; border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  display: flex; flex-direction: column; gap: 10px; animation: ap-up 0.3s ease-out;
+}
+.pickerhead { display: flex; align-items: center; gap: 8px; }
+.pickerhead h2 { flex: 1; font-size: 14px; font-weight: 600; }
+#jobList { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 2px; scrollbar-width: thin; }
+#jobList .chip { min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; color: #FFFFFF; }
+#jobList b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#jobList small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+/* Settings sheet: built like the program picker. */
+#settingsSheet {
+  position: absolute; z-index: 9; left: 12px; right: 12px; bottom: 14px; padding: 16px; border-radius: 24px;
+  background: #14161F; border: 1px solid rgba(255,255,255,0.14); box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+  display: flex; flex-direction: column; gap: 12px; animation: ap-up 0.3s ease-out;
+}
+/* The timer panel steps back while Settings is open, so it never peeks out above. */
+.setting #panel { opacity: 0; transform: translateY(12px); }
+.setgroup {
+  display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 16px;
+  background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.06);
+}
+.setrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; }
+.setlabel { font-size: 14px; color: #E2E4EA; }
+.sethint { font-size: 12px; color: var(--muted); }
+.switch {
+  width: 42px; height: 24px; flex-shrink: 0; padding: 0; border: 0; border-radius: 12px; cursor: pointer; position: relative;
+  background: rgba(255,255,255,0.16); transition: background-color 0.2s ease;
+}
+.switch::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: #C9CCD6; transition: left 0.2s ease, background-color 0.2s ease;
+}
+.switch[aria-checked="true"] { background: color-mix(in srgb, var(--accent) 70%, transparent); }
+.switch[aria-checked="true"]::after { left: 21px; background: #FFFFFF; }
+.warnseg { border-radius: 10px; flex-shrink: 0; }
+/* Phone remote: the pairing QR code and what it is for. */
+#remoteBox { display: flex; gap: 14px; align-items: center; margin-top: 6px; }
+#remoteQr { width: 112px; height: 112px; flex-shrink: 0; padding: 7px; border-radius: 10px; background: #FFFFFF; }
+.remotetext { display: flex; flex-direction: column; gap: 5px; font-size: 12px; line-height: 1.35; color: var(--muted); min-width: 0; }
+.remotetext b { font-size: 13px; color: #FFFFFF; }
+.remoteaddr { font-variant-numeric: tabular-nums; color: var(--soft); overflow-wrap: anywhere; }
+.remotephones { color: var(--accent); }
+.linkbtn { border: 0; padding: 0; background: none; color: var(--accent); font-size: 12px; text-decoration: underline; cursor: pointer; }
+.remoteerr { color: #FFB4A8; }
+.warnseg button { height: 28px; border-radius: 8px; padding: 0 9px; flex: 0 0 auto; font-size: 12px; }
+
+/* Last-minute warning */
+#warning {
+  position: absolute; left: 16px; right: 16px; bottom: 18px; z-index: 10; background: rgba(20,22,30,0.86);
+  backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.12); border-radius: 20px; padding: 20px 16px 16px; overflow: hidden;
+  display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 40px rgba(0,0,0,0.5); animation: ap-up 0.35s ease-out;
+}
+/* A bar along the top that drains over the last minute (--wp, set by app.js). */
+#warning::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background: linear-gradient(90deg, var(--accent) calc(var(--wp, 1) * 100%), rgba(255,255,255,0.08) 0);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--accent) 50%, transparent); transition: background 0.3s linear;
+}
+.warntext { display: flex; flex-direction: column; gap: 2px; }
+#warnTitle { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+#warnDetail { font-size: 13px; color: var(--muted); }
+.warnbuttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.warnbuttons button { height: 42px; border-radius: 14px; }
+.primary { border: 0; background: var(--accent); color: var(--ink); font-size: 15px; font-weight: 600; cursor: pointer; }
+
+/* Goodnight */
+#goodnight {
+  position: absolute; inset: 0; z-index: 12; display: flex; flex-direction: column;
+  background:
+    radial-gradient(1px 1px at 18% 22%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 76% 16%, rgba(255,255,255,0.55), transparent),
+    radial-gradient(1.5px 1.5px at 64% 34%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 30% 70%, rgba(255,255,255,0.4), transparent),
+    radial-gradient(1px 1px at 84% 78%, rgba(255,255,255,0.45), transparent),
+    radial-gradient(1.5px 1.5px at 12% 52%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(circle at 50% 44%, rgba(243,235,211,0.06), transparent 40%),
+    #000000;
+  align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; animation: ap-end 1.6s ease both;
+}
+/* A glowing crescent above "Goodnight". */
+#goodnight::before {
+  content: ''; width: 46px; height: 46px; border-radius: 50%; margin-bottom: 6px; flex-shrink: 0;
+  box-shadow: inset -14px 6px 0 0 #F3EBD3; transform: rotate(-20deg);
+  filter: drop-shadow(0 0 14px rgba(243,235,211,0.45)); animation: ap-endtext 2s ease both;
+}
+.gnscreen #goodnight::before { width: 72px; height: 72px; box-shadow: inset -22px 9px 0 0 #F3EBD3; margin-bottom: 10px; }
+.gntitle { font-family: 'Instrument Serif', Georgia, serif; font-size: 56px; color: #FFFFFF; animation: ap-endtext 2.4s ease both; }
+.gndetail { font-size: 14px; color: #A8A8B6; animation: ap-endtext 3s ease both; }
+.gnbutton {
+  margin-top: 24px; height: 40px; padding: 0 18px; border-radius: 20px; font-size: 14px; font-weight: 500; cursor: pointer;
+  background: transparent; border: 1px solid #4A4A56; color: #D4D4DE; animation: ap-fadein 0.6s ease both;
+}
+/* Keep the Goodnight screen out of the window drag area. */
+#goodnight { -webkit-app-region: no-drag; }
+html.gnpage, html.gnpage body { background: transparent; }
+.gnscreen { margin: 0; width: 100vw; height: 100vh; font-family: var(--font); color: #FFFFFF; user-select: none; }
+.gnscreen #goodnight { position: fixed; }
+.gnscreen .gntitle { font-size: 96px; }
+.gnscreen .gndetail { font-size: 18px; }
+
+/* Scene animations */
+@keyframes ap-bar { 0%, 100% { transform: scaleY(0.35) } 50% { transform: scaleY(1) } }
+@keyframes ap-up { from { transform: translateY(24px); opacity: 0 } to { transform: translateY(0); opacity: 1 } }
+@keyframes ap-end { from { opacity: 0 } to { opacity: 1 } }
+@keyframes ap-endtext { 0%, 30% { opacity: 0; transform: translateY(10px) } 100% { opacity: 1; transform: translateY(0) } }
+@keyframes ap-fadein { from { opacity: 0 } to { opacity: 1 } }
+@keyframes lo-breathe { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0), 0 8px 24px rgba(0,0,0,0.25) } 50% { box-shadow: 0 0 0 8px rgba(255,255,255,0.06), 0 8px 30px rgba(0,0,0,0.3) } }
+
+/* Set by the scenes script: Windows animation effects off, or the app's own switch. */
+html.still *, html.still *::before, html.still *::after { animation: none !important; transition: none !important; }

@@ -1,0 +1,22 @@
+# Dependencies (npm install brings them back)
+node_modules/
+
+# Builds: installer and unpacked app (npm run dist)
+dist/
+
+# Logs and test output
+*.log
+npm-debug.log*
+test-results/
+playwright-report/
+
+# Editor and OS files
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local Claude Code settings
+.claude/settings.local.json

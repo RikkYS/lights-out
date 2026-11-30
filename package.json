@@ -1,0 +1,71 @@
+{
+  "name": "lights-out",
+  "productName": "Lights Out",
+  "version": "1.0.0",
+  "description": "A calm, animated auto-shutdown timer for Windows.",
+  "main": "src/main/main.js",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test \"test/*.test.js\"",
+    "test:ui": "node test/ui/run.js",
+    "icon": "node scripts/make-icon.js",
+    "dist": "electron-builder --win nsis --x64",
+    "dist:folder": "electron-builder --win dir --x64"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^5.1.0",
+    "@fontsource/instrument-serif": "^5.1.0",
+    "qrcode-generator": "^1.4.4"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.0.0",
+    "playwright": "^1.50.0"
+  },
+  "build": {
+    "appId": "com.lightsout.timer",
+    "productName": "Lights Out",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "assets/icon.png",
+      "assets/icon.ico",
+      "assets/icon-192.png",
+      "assets/icon-512.png",
+      "package.json",
+      "!**/node_modules/@fontsource*/**/*.woff",
+      "!**/node_modules/@fontsource*/**/{scss,unicode.json,README.md,CHANGELOG.md}",
+      "!**/node_modules/@fontsource/instrument-serif/files/*-italic*",
+      "!**/node_modules/@fontsource-variable/outfit/files/*-ext-*"
+    ],
+    "asarUnpack": [
+      "src/main/scripts/**"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": false
+    },
+    "electronLanguages": [
+      "en-US"
+    ]
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

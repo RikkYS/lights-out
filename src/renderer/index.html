@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lights Out</title>
+<!-- Fonts come from node_modules after `npm install`; system fonts otherwise. -->
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/outfit/index.css">
+<link rel="stylesheet" href="../../node_modules/@fontsource/instrument-serif/400.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main id="app" data-scene="moon">
+  <div id="stage" aria-hidden="true">
+    <div class="scene" data-scene-host="moon"></div>
+    <div class="scene" data-scene-host="cat" hidden></div>
+    <div class="scene" data-scene-host="aurora" hidden></div>
+    <div class="scene" data-scene-host="rain" hidden></div>
+  </div>
+  <div class="vignette" aria-hidden="true"></div>
+
+  <header class="titlebar">
+    <div class="brand">
+      <h1>Lights Out</h1>
+      <span id="dryBadge" class="badge" title="Power actions are only logged, nothing really happens" hidden>Dry run</span>
+    </div>
+    <div class="tools">
+      <input type="range" id="volume" min="0" max="100" step="5" value="50" aria-label="Sound volume" title="Sound volume">
+      <button type="button" class="icon" id="soundBtn" aria-label="Scene sound" title="Scene sound" aria-pressed="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h4l5 4V6L8 10z"></path><g class="on"><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M19 6a8 8 0 0 1 0 12"></path></g><g class="off"><path d="M17 9l5 6"></path><path d="M22 9l-5 6"></path></g></svg>
+      </button>
+      <button type="button" class="icon" id="settingsBtn" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-pressed="false">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg>
+      </button>
+      <span class="sep" aria-hidden="true"></span>
+      <button type="button" class="winbtn" id="minBtn" aria-label="Minimize" title="Minimize">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8" stroke="currentColor" stroke-width="1.4"></path></svg>
+      </button>
+      <button type="button" class="winbtn close" id="closeBtn" aria-label="Close" title="Close">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7" stroke="currentColor" stroke-width="1.4"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="ring" role="timer" aria-label="Time left">
+    <svg class="ringsvg" width="100%" height="100%" viewBox="0 0 100 100" aria-hidden="true">
+      <circle cx="50" cy="50" r="47" fill="rgba(0,0,0,0.28)" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"></circle>
+      <circle id="ringArc" cx="50" cy="50" r="47" fill="none" stroke-width="2.2" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" transform="rotate(-90 50 50)"></circle>
+    </svg>
+    <div id="digits" aria-hidden="true"></div>
+    <span id="clockText" class="sr-only"></span>
+    <span id="ringLabel"></span>
+  </div>
+
+  <section id="running" aria-label="Timer running" hidden>
+    <span id="runSummary"></span>
+    <span class="status">
+      <span id="soundStatus"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="soundName"></span></span>
+    </span>
+    <div class="runbuttons">
+      <button type="button" class="ghost" id="snoozeBtn">+15 min</button>
+      <button type="button" class="ghost" id="cancelBtn">Cancel</button>
+    </div>
+  </section>
+
+  <section id="panel" aria-label="Timer settings">
+    <div class="scenes" role="group" aria-label="Scene">
+      <button type="button" class="chip scenechip" data-pick-scene="moon">Moon</button>
+      <button type="button" class="chip scenechip" data-pick-scene="cat">Cat</button>
+      <button type="button" class="chip scenechip" data-pick-scene="aurora">Aurora</button>
+      <button type="button" class="chip scenechip" data-pick-scene="rain">Rain</button>
+    </div>
+    <div class="divider"></div>
+    <div class="timerhead">
+      <h2>Timer</h2>
+      <span id="idleSummary"></span>
+    </div>
+    <div class="segment tabs" role="group" aria-label="Timer type">
+      <button type="button" data-mode="time">Countdown</button>
+      <button type="button" data-mode="at">At a time</button>
+      <button type="button" data-mode="done">When done</button>
+    </div>
+
+    <div id="modeTime" class="presets" role="group" aria-label="Duration">
+      <button type="button" class="chip" data-preset="15">15 min</button>
+      <button type="button" class="chip" data-preset="30">30 min</button>
+      <button type="button" class="chip" data-preset="60">60 min</button>
+      <button type="button" class="chip" id="customBtn" data-preset="custom">Custom</button>
+      <div id="customBox" role="group" aria-label="Custom duration" hidden>
+        <button type="button" class="step" id="customMinus" aria-label="15 minutes less">−</button>
+        <span id="customLabel" aria-live="polite"></span>
+        <button type="button" class="step" id="customPlus" aria-label="15 minutes more">+</button>
+      </div>
+    </div>
+
+    <div id="modeAt" class="attime" hidden>
+      <div class="stepbox">
+        <button type="button" class="step" id="hMinus" aria-label="One hour earlier">−</button>
+        <span id="atH" aria-live="polite"></span>
+        <button type="button" class="step" id="hPlus" aria-label="One hour later">+</button>
+      </div>
+      <span class="colon" aria-hidden="true">:</span>
+      <div class="stepbox">
+        <button type="button" class="step" id="mMinus" aria-label="Five minutes earlier">−</button>
+        <span id="atM" aria-live="polite"></span>
+        <button type="button" class="step" id="mPlus" aria-label="Five minutes later">+</button>
+      </div>
+    </div>
+
+    <div id="modeDone" class="jobs" hidden>
+      <div id="jobCards" role="group" aria-label="Program to wait for"></div>
+      <button type="button" class="chip" id="moreJobs" aria-label="More programs" aria-haspopup="dialog" title="More programs">⋯</button>
+    </div>
+
+    <div class="then">
+      <span class="thenlabel">Then</span>
+      <div class="segment endings" role="group" aria-label="Then">
+        <button type="button" data-ending="shutdown">Shut down</button>
+        <button type="button" data-ending="sleep">Sleep</button>
+        <button type="button" data-ending="hibernate">Hibernate</button>
+      </div>
+    </div>
+
+    <div class="safe" id="safeLine">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7FD6A4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"></path><path d="M8.5 12l2.5 2.5 4.5-5"></path></svg>
+      <span id="safeText"></span>
+    </div>
+    <div id="startError" role="alert" hidden></div>
+
+    <button type="button" id="startBtn" class="cta">Start</button>
+  </section>
+
+  <div id="jobPicker" role="dialog" aria-modal="true" aria-labelledby="jobPickerTitle" hidden>
+    <div class="pickerhead">
+      <h2 id="jobPickerTitle">Busiest programs</h2>
+      <button type="button" class="ghost small" id="refreshJobs">Refresh</button>
+      <button type="button" class="ghost small" id="closeJobs">Close</button>
+    </div>
+    <div id="jobList"></div>
+  </div>
+
+  <div id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+    <div class="pickerhead">
+      <h2 id="settingsTitle">Settings</h2>
+      <button type="button" class="ghost small" id="closeSettings">Done</button>
+    </div>
+    <div class="setgroup">
+      <div class="setrow">
+        <span class="setlabel" id="startupLabel">Start with Windows</span>
+        <button type="button" class="switch" id="startupSwitch" role="switch" aria-checked="false" aria-labelledby="startupLabel"></button>
+      </div>
+      <span class="sethint">Opens quietly in the tray when you sign in</span>
+    </div>
+    <div class="setgroup">
+      <div class="setrow">
+        <span class="setlabel">Warning before the end</span>
+        <div class="segment warnseg" role="group" aria-label="Warning before the end">
+          <button type="button" data-warn="30">30 s</button>
+          <button type="button" data-warn="60">1 min</button>
+          <button type="button" data-warn="180">3 min</button>
+        </div>
+      </div>
+      <span class="sethint" id="warnHint">Used from the next timer you start</span>
+    </div>
+    <div class="setgroup">
+      <div class="setrow">
+        <span class="setlabel" id="motionLabel">Animations</span>
+        <button type="button" class="switch" id="motionBtn" role="switch" aria-checked="true" aria-labelledby="motionLabel"></button>
+      </div>
+      <span class="sethint" id="motionHint">Moving scenes and smooth transitions</span>
+    </div>
+    <div class="setgroup">
+      <div class="setrow">
+        <span class="setlabel" id="remoteLabel">Phone remote</span>
+        <button type="button" class="switch" id="remoteSwitch" role="switch" aria-checked="false" aria-labelledby="remoteLabel"></button>
+      </div>
+      <span class="sethint" id="remoteHint">Control the timer from your phone, on your home Wi-Fi</span>
+      <div id="remoteBox" hidden>
+        <svg id="remoteQr" role="img" aria-label="Pairing code for your phone" shape-rendering="crispEdges"></svg>
+        <div class="remotetext">
+          <b>Scan with your phone camera</b>
+          <span>Only your home Wi-Fi. Nothing goes over the internet.</span>
+          <span class="remoteaddr" id="remoteAddr"></span>
+          <span class="remotephones"><span id="remotePhones"></span> <button type="button" class="linkbtn" id="remoteForget">Forget</button></span>
+        </div>
+      </div>
+      <span class="sethint remoteerr" id="remoteError" role="alert" hidden></span>
+    </div>
+  </div>
+
+  <div id="warning" role="alertdialog" aria-labelledby="warnTitle" aria-describedby="warnDetail" hidden>
+    <div class="warntext">
+      <span id="warnTitle"></span>
+      <span id="warnDetail" aria-live="polite"></span>
+    </div>
+    <div class="warnbuttons">
+      <button type="button" id="warnSnooze" class="primary">+15 min</button>
+      <button type="button" id="warnCancel" class="ghost">Cancel</button>
+    </div>
+  </div>
+
+  <div id="goodnight" role="alertdialog" aria-labelledby="gnTitle" aria-describedby="gnDetail" hidden>
+    <span id="gnTitle" class="gntitle">Goodnight</span>
+    <span id="gnDetail" class="gndetail" aria-live="polite"></span>
+    <button type="button" id="gnButton" class="gnbutton"></button>
+  </div>
+</main>
+
+<script src="../shared/time.js"></script>
+<script src="../shared/settings-schema.js"></script>
+<script src="../shared/words.js"></script>
+<script src="../shared/sounds.js"></script>
+<script src="scenes/pixel.js"></script>
+<script src="synth.js"></script>
+<script src="audio.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

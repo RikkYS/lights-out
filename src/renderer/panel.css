@@ -1,0 +1,42 @@
+/* The tray card (design C1). 280 x 344. */
+.panelpage { margin: 0; width: 280px; height: 344px; background: #1A2040; font-family: var(--font); color: #FFFFFF; user-select: none; }
+#card { position: relative; width: 280px; height: 344px; overflow: hidden; display: flex; flex-direction: column; background: #1A2040; }
+#card[data-scene="moon"]   { --bg: #111838; --accent: #F3EBD3; --ink: #0B1026; }
+#card[data-scene="cat"]    { --bg: #1E1A3A; --accent: #F2B36B; --ink: #17142E; }
+#card[data-scene="aurora"] { --bg: #07101F; --accent: #5FF0B0; --ink: #04140D; }
+#card[data-scene="rain"]   { --bg: #0E1A2E; --accent: #8FC3FF; --ink: #06182E; }
+
+/* The app's 372 x 220 scene, shrunk to the card's width and cropped. */
+.art { position: relative; height: 180px; flex-shrink: 0; overflow: hidden; background: var(--bg); }
+.artstage { position: absolute; left: -46px; top: -6px; width: 372px; height: 220px; transform: scale(0.86); transform-origin: 50% 0; }
+.panelpage .badge { position: absolute; top: 8px; right: 8px; }
+
+.view { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 9px; padding: 10px 14px 12px; }
+.view h1 { align-self: flex-start; font-size: 15px; font-weight: 600; }
+.row { width: 100%; display: grid; gap: 6px; }
+.row.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.row.snooze { grid-template-columns: 1fr 1fr 2fr; }
+.pick {
+  height: 32px; padding: 0; border-radius: 16px; cursor: pointer; font-size: 13px;
+  background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: #FFFFFF;
+}
+.pick[aria-pressed="true"] { background: rgba(255,255,255,0.2); border-color: rgba(255,255,255,0.45); }
+.primary {
+  width: 100%; height: 38px; flex-shrink: 0; border: 0; border-radius: 19px; cursor: pointer; font-size: 14px; font-weight: 600;
+  background: var(--accent); color: var(--ink);
+}
+.foot { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: #C9CCD6; min-height: 18px; }
+.link { background: none; border: 0; padding: 0; cursor: pointer; font-size: 12px; color: #FFFFFF; white-space: nowrap; }
+#ending { color: #C9CCD6; }
+
+.time { text-align: center; max-width: 100%; }
+.time b { display: block; font-size: 40px; font-weight: 300; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.time span { display: block; font-size: 12px; color: #C9CCD6; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 252px; }
+.time.warning b { color: #FF8A80; }
+.bar { width: 100%; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.12); overflow: hidden; }
+.bar i { display: block; height: 4px; background: var(--accent); transition: width 0.3s linear; }
+#sound { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#error { align-self: stretch; height: 19px; line-height: 19px; font-size: 12px; color: #FFB4A8; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#endView { justify-content: center; text-align: center; }
+#endView h1 { align-self: center; font-size: 22px; }
+#endDetail { margin: 0 0 6px; font-size: 13px; color: #C9CCD6; }

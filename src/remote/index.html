@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1026">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lights Out">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Lights Out</title>
+<link rel="stylesheet" href="/remote.css">
+</head>
+<body>
+<main id="phone" data-scene="moon" data-view="loading">
+  <header class="top">
+    <span class="brand"><span class="moonmark" aria-hidden="true"></span>Lights Out</span>
+    <span class="conn" id="conn"><span class="dot" aria-hidden="true"></span><span id="connText">Connecting…</span></span>
+  </header>
+
+  <div class="stagewrap" id="stagewrap" aria-hidden="true">
+    <div id="stage">
+      <div class="scene" data-scene-host="moon"></div>
+      <div class="scene" data-scene-host="cat" hidden></div>
+      <div class="scene" data-scene-host="aurora" hidden></div>
+      <div class="scene" data-scene-host="rain" hidden></div>
+    </div>
+  </div>
+
+  <!-- Not paired yet, or forgotten on the PC -->
+  <section id="pairView" class="note" hidden>
+    <span class="bigmoon" aria-hidden="true"></span>
+    <h1>Pair this phone</h1>
+    <p>On your PC, open <b>Lights Out</b>, then <b>Settings</b> (the gear) and switch on <b>Phone remote</b>. Scan the code with your phone camera.</p>
+    <p class="error" id="pairError" role="alert" hidden></p>
+  </section>
+
+  <!-- The PC cannot be reached -->
+  <section id="offView" class="note" hidden>
+    <span class="bigmoon" aria-hidden="true"></span>
+    <h1 id="offTitle">Can't reach your PC</h1>
+    <p id="offDetail">It may be asleep or off, or Phone remote is switched off. Your phone needs to be on the same Wi-Fi.</p>
+    <p class="quiet">Trying again by itself…</p>
+  </section>
+
+  <!-- Setting up a timer -->
+  <section id="idleView" class="card" hidden>
+    <div class="label">Timer <span id="idleSummary"></span></div>
+    <div class="grid four" role="group" aria-label="Length">
+      <button type="button" class="chip" data-min="15">15</button>
+      <button type="button" class="chip" data-min="30">30</button>
+      <button type="button" class="chip" data-min="60">60</button>
+      <button type="button" class="chip" data-min="custom" id="customChip">90</button>
+    </div>
+    <div class="label">Then</div>
+    <div class="seg" role="group" aria-label="Then">
+      <button type="button" data-ending="shutdown">Shut down</button>
+      <button type="button" data-ending="sleep">Sleep</button>
+      <button type="button" data-ending="hibernate">Hibernate</button>
+    </div>
+    <div class="label">Scene</div>
+    <div class="grid four" role="group" aria-label="Scene">
+      <button type="button" class="chip scenecard" data-scene="moon">Moon</button>
+      <button type="button" class="chip scenecard" data-scene="cat">Cat</button>
+      <button type="button" class="chip scenecard" data-scene="aurora">Aurora</button>
+      <button type="button" class="chip scenecard" data-scene="rain">Rain</button>
+    </div>
+    <p class="error" id="startError" role="alert" hidden></p>
+    <button type="button" class="cta" id="startBtn">Start on PC</button>
+  </section>
+
+  <!-- A timer is running -->
+  <section id="runView" hidden>
+    <div class="ring" role="timer" aria-label="Time left">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" class="track"></circle>
+        <circle cx="50" cy="50" r="46" class="arc" id="arc" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0" transform="rotate(-90 50 50)"></circle>
+      </svg>
+      <span class="clock" id="clock">0:00</span>
+      <span class="ringlabel" id="ringLabel"></span>
+    </div>
+    <span class="pill" id="runSummary"></span>
+    <div class="btns">
+      <button type="button" class="btn acc" id="snoozeBtn">+15 min</button>
+      <button type="button" class="btn" id="cancelBtn">Cancel</button>
+    </div>
+    <span class="quiet" id="soundLine"></span>
+  </section>
+
+  <!-- The last minute(s) -->
+  <section id="warnCard" class="card warn" role="alertdialog" aria-labelledby="warnTitle" hidden>
+    <span id="warnTitle"></span>
+    <span id="warnDetail"></span>
+    <div class="btns">
+      <button type="button" class="btn solid" id="warnSnooze">+15 min</button>
+      <button type="button" class="btn" id="warnCancel">Cancel</button>
+    </div>
+  </section>
+
+  <!-- Goodnight, and afterwards -->
+  <section id="gnView" class="note gn" hidden>
+    <span class="bigmoon glow" aria-hidden="true"></span>
+    <h1 class="gntitle" id="gnTitle">Goodnight</h1>
+    <p id="gnDetail"></p>
+    <button type="button" class="btn ghost" id="gnButton" hidden></button>
+  </section>
+</main>
+<script src="/lib/time.js"></script>
+<script src="/lib/words.js"></script>
+<script src="/lib/pixel.js"></script>
+<script src="/remote.js"></script>
+</body>
+</html>

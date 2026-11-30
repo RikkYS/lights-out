@@ -1,0 +1,67 @@
+<p align="center">
+  <img src="docs/hero.png" alt="Lights Out: fall asleep, your PC turns itself off">
+</p>
+
+<h3 align="center">The sleep timer for Windows that won't lose your work.</h3>
+
+<p align="center">
+  <a href="../../releases/latest"><b>⬇ Download for Windows</b></a> &nbsp;·&nbsp; free &nbsp;·&nbsp; no account &nbsp;·&nbsp; no admin rights
+</p>
+
+## Get started in 3 steps
+
+1. Download **Lights Out Setup.exe** from [Releases](../../releases/latest) and run it.
+2. Pick a timer: **15, 30, 60 minutes**, a **clock time**, or **when a program is done**.
+3. Go to sleep. You get a warning first, then your PC shuts down, sleeps or hibernates.
+
+<p align="center">
+  <img src="docs/goodnight-demo.png" width="280" alt="The last seconds of a timer: the cat curls up, then Goodnight">
+  <br>
+  <sub>The last seconds of a timer: the cat curls up, the lights go out, Goodnight.</sub>
+</p>
+
+## What you get
+
+<p align="center">
+  <img src="docs/card-timers.png" width="400" alt="Three ways to time it: a countdown, a clock time, or when a program is done">
+  <img src="docs/card-safety.png" width="400" alt="Never loses your work: if something is unsaved it hibernates instead">
+</p>
+<p align="center">
+  <img src="docs/card-phone.png" width="400" alt="Control it from bed: scan a QR code once, iPhone and Android">
+  <img src="docs/card-tray.png" width="400" alt="Lives in your tray: start, +15 min or cancel by the clock">
+</p>
+
+<details>
+<summary><b>More pictures</b>: the three timers, four scenes, settings and the installer</summary>
+<br>
+<img src="docs/timers.png" alt="Three timers">
+<img src="docs/scenes.png" alt="Four scenes">
+<img src="docs/settings.png" alt="Settings">
+<img src="docs/installer.png" alt="The installer">
+</details>
+
+## Questions
+
+- **Is it free?** Yes, and open source (MIT).
+- **Does it collect any data?** No. No analytics, no account, and nothing is sent over the internet.
+- **What do I need?** Windows 10 or 11 (64-bit). About 320 MB of disk space.
+- **"Windows protected your PC"?** The installer isn't code-signed yet. Click **More info → Run anyway**.
+- **Can it lose my work?** It checks for unsaved files first and hibernates instead if it finds any. It can't see every app, so still save anything important.
+- **iPhone or Android?** Both. The phone remote runs in the phone's browser, on your home Wi-Fi, with no account.
+- **How do I remove it?** Windows Settings → Apps → Lights Out → Uninstall.
+- **Found a bug or have an idea?** [Open an issue](../../issues/new/choose). Security problems: please see [SECURITY.md](SECURITY.md).
+
+<details>
+<summary><b>For developers</b></summary>
+<br>
+<pre><code>npm install
+npm start          # dry run: nothing really turns off
+npm test
+npm run dist       # builds the installer
+</code></pre>
+<p>Node.js 22 or newer. See <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>, <a href="CHANGELOG.md">CHANGELOG.md</a> and the release tests in <a href="TESTING.md">TESTING.md</a>.</p>
+</details>
+
+---
+
+<sub>MIT licence. The sounds and fonts keep their own licences, see <a href="src/audio/CREDITS.md">credits</a>.</sub>

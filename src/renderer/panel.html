@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>Lights Out</title>
+<link rel="stylesheet" href="../../node_modules/@fontsource-variable/outfit/index.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="panel.css">
+</head>
+<body class="panelpage">
+<main id="card" data-scene="moon">
+  <div class="art" aria-hidden="true">
+    <div class="artstage">
+      <div class="scene" data-scene-host="moon"></div>
+      <div class="scene" data-scene-host="cat" hidden></div>
+      <div class="scene" data-scene-host="aurora" hidden></div>
+      <div class="scene" data-scene-host="rain" hidden></div>
+    </div>
+  </div>
+  <span id="dry" class="badge" hidden>Dry run</span>
+
+  <section id="idleView" class="view">
+    <h1 id="heading">Sleep timer</h1>
+    <span id="error" role="alert" hidden></span>
+    <div class="row three" role="group" aria-label="Duration">
+      <button type="button" class="pick" data-minutes="15">15 min</button>
+      <button type="button" class="pick" data-minutes="30">30 min</button>
+      <button type="button" class="pick" data-minutes="60">60 min</button>
+    </div>
+    <button type="button" id="start" class="primary"></button>
+    <div class="foot">
+      <button type="button" id="ending" class="link" title="What happens at the end. Click to change."></button>
+      <button type="button" class="link open">Open app ›</button>
+    </div>
+  </section>
+
+  <section id="runView" class="view" hidden>
+    <div class="time" role="timer"><b id="clock"></b><span id="summary"></span></div>
+    <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+    <div class="row snooze">
+      <button type="button" class="pick" data-snooze="15" aria-label="Add 15 minutes">+15</button>
+      <button type="button" class="pick" data-snooze="30" aria-label="Add 30 minutes">+30</button>
+      <button type="button" class="pick" id="cancel">Cancel</button>
+    </div>
+    <div class="foot">
+      <span id="sound"></span>
+      <button type="button" class="link open">Open app ›</button>
+    </div>
+  </section>
+
+  <section id="endView" class="view" hidden>
+    <h1 id="endTitle"></h1>
+    <p id="endDetail"></p>
+    <button type="button" id="endButton" class="primary"></button>
+  </section>
+</main>
+
+<script src="../shared/time.js"></script>
+<script src="../shared/words.js"></script>
+<script src="../shared/sounds.js"></script>
+<script src="scenes/pixel.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>
