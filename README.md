@@ -10,7 +10,7 @@
 
 ## Get started in 3 steps
 
-1. Download **Lights Out Setup.exe** from [Releases](../../releases/latest) and run it.
+1. Download **Lights-Out-Setup** from [Releases](../../releases/latest) and run it.
 2. Pick a timer: **15, 30, 60 minutes**, a **clock time**, or **when a program is done**.
 3. Go to sleep. You get a warning first, then your PC shuts down, sleeps or hibernates.
 
@@ -27,8 +27,16 @@
   <img src="docs/card-safety.png" width="400" alt="Never loses your work: if something is unsaved it hibernates instead">
 </p>
 <p align="center">
-  <img src="docs/card-phone.png" width="400" alt="Control it from bed: scan a QR code once, iPhone and Android">
+  <img src="docs/card-scenes.png" width="400" alt="Four calm scenes: pixel art, each with its own sound and goodnight ending">
   <img src="docs/card-tray.png" width="400" alt="Lives in your tray: start, +15 min or cancel by the clock">
+</p>
+
+## Your phone is the remote
+
+Already in bed? Start, extend or cancel the timer from your phone's browser. It's off until you switch it on.
+
+<p align="center">
+  <img src="docs/phone.png" alt="Pair once: on the PC, Settings shows a QR code; on the phone, the same scene and timer with +15 min and Cancel">
 </p>
 
 <details>
@@ -47,7 +55,7 @@
 - **What do I need?** Windows 10 or 11 (64-bit). About 320 MB of disk space.
 - **"Windows protected your PC"?** The installer isn't code-signed yet. Click **More info → Run anyway**.
 - **Can it lose my work?** It checks for unsaved files first and hibernates instead if it finds any. It can't see every app, so still save anything important.
-- **iPhone or Android?** Both. The phone remote runs in the phone's browser, on your home Wi-Fi, with no account.
+- **Does the phone remote work away from home?** No. Your phone has to be on the same Wi-Fi as the PC. It works on iPhone and Android, in the browser.
 - **How do I remove it?** Windows Settings → Apps → Lights Out → Uninstall.
 - **Found a bug or have an idea?** [Open an issue](../../issues/new/choose). Security problems: please see [SECURITY.md](SECURITY.md).
 
