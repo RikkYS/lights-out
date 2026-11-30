@@ -4,7 +4,7 @@
 const childProcess = require('child_process');
 const path = require('path');
 
-const SCRIPTS = ['windows', 'processes', 'sleep'];
+const SCRIPTS = ['windows', 'processes', 'sleep', 'powercaps'];
 
 function scriptPath(name) {
   if (!SCRIPTS.includes(name)) throw new Error('Unknown script: ' + name);

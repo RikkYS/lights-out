@@ -65,7 +65,9 @@ function stub(config) {
       sampleJob: async () => fake.job,
       notify: (title) => calls.notify.push(title),
       emit: (snap) => listeners.forEach((fn) => fn(snap)),
-      isDryRun: () => config.dryRun !== false
+      isDryRun: () => config.dryRun !== false,
+      // config.hibernate: false simulates a PC with hibernate turned off.
+      canHibernate: () => config.hibernate !== false
     });
     fake.controller = controller;
     fake.settings = () => schema.sanitizeSettings(load());
@@ -104,7 +106,7 @@ function stub(config) {
     remoteForget: async () => { calls.forgot = true; return Object.assign({}, config.remote, { phones: 0 }); },
     onRemote: () => () => {},
     // About: config.update is what "Check for updates" finds ({ state, latest }).
-    appInfo: async () => ({ version: '1.0.0' }),
+    appInfo: async () => ({ version: config.version }),
     checkUpdate: async () => { (calls.updateChecks = calls.updateChecks || []).push(1); return Object.assign({ current: '1.0.0' }, config.update || { state: 'latest', latest: '1.0.0' }); },
     openLink: async (name) => { (calls.links = calls.links || []).push(name); return true; },
     onState: (fn) => { listeners.push(fn); return () => {}; }
@@ -133,7 +135,9 @@ async function openApp(browser, { config = {}, time, file = 'index.html', reduce
     const bytes = await loadSound(scene);
     return bytes && bytes.toString('base64');
   });
-  await page.addInitScript({ content: shared + '\n;(' + stub.toString() + ')(' + JSON.stringify(config) + ');' });
+  // The app's real version, as the About section would show it.
+  const withVersion = Object.assign({ version: require('../../package.json').version }, config);
+  await page.addInitScript({ content: shared + '\n;(' + stub.toString() + ')(' + JSON.stringify(withVersion) + ');' });
   await page.goto(rendererUrl(file));
   await page.waitForFunction((name) => {
     if (name === 'index.html') return document.getElementById('clockText').textContent !== '';

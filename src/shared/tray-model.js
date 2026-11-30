@@ -14,8 +14,9 @@
     if (left <= time.CONSTANTS.WARNING_MS) {
       return { text: String(Math.max(1, Math.ceil(left / 1000))), share, tone: 'last' };
     }
-    const minutes = Math.ceil(left / 60000);
-    const text = minutes < 100 ? String(minutes) : Math.min(12, Math.round(minutes / 60)) + 'h';
+    // Whole minutes left, rounded down like the clock in the app: 6:50 shows 6.
+    const minutes = Math.floor(left / 60000);
+    const text = minutes < 100 ? String(minutes) : Math.min(12, Math.floor(minutes / 60)) + 'h';
     return { text, share, tone: minutes <= 10 ? 'soon' : 'calm' };
   }
 

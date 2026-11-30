@@ -10,8 +10,13 @@
   const app = $('app');
   const SAFE_LINES = {
     shutdown: 'Safe shutdown on · hibernates instead if anything is unsaved',
-    sleep: 'Your PC may hibernate instead of sleeping',
+    sleep: 'Sleep keeps everything open and wakes up fast',
     hibernate: 'Safe shutdown on · hibernate keeps everything open'
+  };
+  // On a PC where hibernate is turned off.
+  const OFF_LINES = {
+    shutdown: 'Safe shutdown on · sleeps instead if anything is unsaved',
+    hibernate: 'Hibernate is off on this PC · it will sleep instead'
   };
 
   let settings = null;
@@ -329,8 +334,11 @@
     $('customPlus').disabled = settings.customMinutes >= time.CONSTANTS.CUSTOM_MAX;
     text($('atH'), time.pad(settings.atH));
     text($('atM'), time.pad(settings.atM));
-    text($('idleSummary'), words.idleSummary(settings, Date.now()));
-    text($('safeText'), SAFE_LINES[settings.ending]);
+    const off = !!snap.hibernateOff;
+    text($('idleSummary'), words.idleSummary(settings, Date.now(), off));
+    const safe = off && OFF_LINES[settings.ending] ? OFF_LINES[settings.ending] : SAFE_LINES[settings.ending];
+    text($('safeText'), safe);
+    $('safeLine').classList.toggle('note', off && settings.ending === 'hibernate');
     text($('startError'), startError);
     // The error takes the safe line's place, so the panel never grows.
     show($('startError'), !!startError);
@@ -372,7 +380,9 @@
       text($('gnDetail'), g.detail);
       show($('gnButton'), !!g.button);
       text($('gnButton'), g.button || '');
-    }
+      // After the PC really went off and came back: the sunrise screen.
+      $('goodnight').classList.toggle('morning', !!g.morning);
+    } else $('goodnight').classList.remove('morning');
 
     // Move keyboard focus to the safe choice when something urgent appears.
     if (warning && !previous.warning) $('warnSnooze').focus();

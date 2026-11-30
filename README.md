@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <sub>✨ <b>New in 1.1:</b> a Good morning screen when your PC wakes up, and clear messages on PCs where hibernate is off · <a href="../../releases/latest">What's new</a></sub>
+</p>
+
+<p align="center">
   <a href="../../actions/workflows/test.yml"><img src="https://github.com/RikkYS/lights-out/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
 </p>
 
@@ -50,10 +54,11 @@ Already in bed? Start, extend or cancel the timer from your phone's browser. It'
 </p>
 
 <details>
-<summary><b>More pictures</b>: the three timers, four scenes, settings and the installer</summary>
+<summary><b>More pictures</b>: the three timers, four scenes, the wake-up screen, settings and the installer</summary>
 <br>
 <img src="docs/timers.png" alt="Three timers">
 <img src="docs/scenes.png" alt="Four scenes">
+<img src="docs/wake.png" alt="Good morning: the wake-up screen says when your PC went off and how long it slept">
 <img src="docs/settings.png" alt="Settings">
 <img src="docs/installer.png" alt="The installer">
 </details>
@@ -64,11 +69,11 @@ Already in bed? Start, extend or cancel the timer from your phone's browser. It'
 - **Does it collect any data?** No. No analytics and no account. It only goes online when you press **Check for updates** in Settings, to ask GitHub for the latest version number.
 - **What do I need?** Windows 10 or 11 (64-bit). About 320 MB of disk space.
 - **Is it safe?** Both downloads were scanned on VirusTotal, and no antivirus flagged them: [installer](https://www.virustotal.com/gui/file/88e9ce8fd92fc1892721991a2ab4cfcd72633ab365247f6e3e8371608ff48737) · [portable](https://www.virustotal.com/gui/file/9c53cac3776955d2b0956fd29633910820e3a353b611a64407bb8f8f1c5039f7). The code is open for anyone to read.
-- **Installer or portable?** The installer adds Start menu shortcuts and an uninstaller. The portable is one file you can run from anywhere, even a USB stick; it takes a few seconds longer to open. Both keep their settings in `%APPDATA%\Lights Out`.
+- **Installer or portable?** The installer adds Start menu shortcuts and an uninstaller. The portable is one file you can run from anywhere, even a USB stick; it takes a few seconds longer to open. Both keep their settings in `%APPDATA%\Lights Out`. To remove it: Windows Settings → Apps → Lights Out → Uninstall, or for the portable, delete the file.
+- **Hibernate doesn't work?** Some PCs have it turned off. Lights Out then sleeps instead and says so. To turn hibernate on, run `powercfg /hibernate on` in PowerShell as administrator.
 - **"Windows protected your PC"?** The app isn't code-signed yet. Click **More info → Run anyway**.
-- **Can it lose my work?** It tries hard not to. It looks for unsaved work in window titles and hibernates instead if it finds any, and shut down never forces programs closed. But some apps don't show unsaved changes in their title (an already-saved Word file you've edited, for example), so save anything important first.
+- **Can it lose my work?** It tries hard not to. It looks for unsaved work in window titles and hibernates instead if it finds any (or sleeps, if hibernate is off on your PC), and shut down never forces programs closed. But some apps don't show unsaved changes in their title (an already-saved Word file you've edited, for example), so save anything important first.
 - **Does the phone remote work away from home?** No. Your phone has to be on the same Wi-Fi as the PC. It works on iPhone and Android, in the browser.
-- **How do I remove it?** Windows Settings → Apps → Lights Out → Uninstall. For the portable, delete the file.
 - **Found a bug or have an idea?** [Open an issue](../../issues/new/choose). Security problems: please see [SECURITY.md](SECURITY.md).
 
 <details>

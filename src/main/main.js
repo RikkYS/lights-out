@@ -20,6 +20,7 @@ const { loadSound } = require('./audio-files.js');
 const { runPower } = require('./power.js');
 const { checkUnsaved } = require('./unsaved.js');
 const { listBusy, sampleJob } = require('./processes.js');
+const { runScript } = require('./powershell.js');
 const { createRemote } = require('./remote.js');
 const updates = require('./updates.js');
 const qrcode = require('qrcode-generator');
@@ -42,6 +43,24 @@ let ticker = null;
 let quitting = false;
 let cleaning = false;
 let cleanedUp = false;
+let canHibernate = null; // null until Windows has answered; then true or false
+
+/**
+ * Ask Windows whether this PC can hibernate (turned off on many laptops). Read-only,
+ * no admin rights. If the answer changes, the windows update their notes at once.
+ */
+async function checkHibernate() {
+  try {
+    const caps = await runScript('powercaps');
+    const next = typeof caps.hibernate === 'boolean' ? caps.hibernate : null;
+    if (next !== canHibernate) {
+      canHibernate = next;
+      if (controller) broadcast(controller.snapshot());
+    }
+  } catch (e) {
+    console.warn('Could not read the power options: ' + e.message);
+  }
+}
 
 const isDryRun = () => resolveDryRun({
   env: process.env, settingsDryRun: store.get().dryRun, isPackaged: app.isPackaged
@@ -343,6 +362,7 @@ async function startTimer(request) {
     if (!state.running) return { ok: false, error: checked.jobName + ' is not running.' };
   }
   quitting = false; // in case Windows once began, then abandoned, a log-off
+  checkHibernate(); // hibernate may have been switched on or off since the app started
   // The warning length comes from the saved settings, not from the page.
   const withWarning = request && typeof request === 'object' && !Array.isArray(request)
     ? Object.assign({}, request, { warnSeconds: store.get().warnSeconds }) : request;
@@ -396,6 +416,7 @@ function init() {
   Menu.setApplicationMenu(null);
   store = createSettingsStore(path.join(app.getPath('userData'), 'settings.json'));
   controller = createController({
+    canHibernate: () => canHibernate,
     checkUnsaved: () => checkUnsaved(),
     runPower: (action, options) => runPower(action, options),
     sampleJob: (name) => sampleJob(name),
@@ -451,6 +472,7 @@ function init() {
 
   ticker = setInterval(() => { if (controller.isActive()) controller.tick(); }, 250);
   electron.powerMonitor.on('resume', () => controller.resume());
+  checkHibernate();
 
   if (isDryRun()) console.log('Lights Out is in DRY RUN mode: power actions are only logged.');
 }

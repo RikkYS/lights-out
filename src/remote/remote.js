@@ -167,7 +167,8 @@
       text($('customChip'), String(s.customMinutes));
       for (const b of all('[data-ending]')) pressed(b, b.dataset.ending === s.ending);
       for (const b of all('[data-scene]')) pressed(b, b.dataset.scene === s.scene);
-      text($('idleSummary'), words.VERBS[s.ending].at + ' ' + time.formatHHMM(Date.now() + minutes * 60000));
+      const ends = s.ending === 'hibernate' && snap.hibernateOff ? 'sleep' : s.ending; // hibernate turned off on the PC
+      text($('idleSummary'), words.VERBS[ends].at + ' ' + time.formatHHMM(Date.now() + minutes * 60000));
       text($('startBtn'), 'Start on PC · ' + time.formatClock(minutes * 60000).replace(/:00$/, '') + (minutes < 60 ? ' min' : ''));
       show($('warnCard'), false);
       phone.classList.remove('warned');

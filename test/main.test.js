@@ -15,6 +15,7 @@ const { EventEmitter } = require('events');
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'lights-out-main-'));
 const executed = [];
+const fakePower = { hibernate: true }; // what powercaps.ps1 "finds"
 
 childProcess.execFile = (file, args, options, done) => {
   executed.push({ file: path.win32.basename(file), args });
@@ -22,6 +23,7 @@ childProcess.execFile = (file, args, options, done) => {
   let out = '';
   if (script === 'windows.ps1') out = '[{"title":"Program Manager"}]';
   if (script === 'processes.ps1') out = '{"cores":4,"rows":[{"name":"steam","cpu":50,"io":1000}]}';
+  if (script === 'powercaps.ps1') out = JSON.stringify({ hibernate: fakePower.hibernate, sleep: true });
   setImmediate(done, null, out, '');
 };
 
@@ -358,4 +360,18 @@ test('closing the window: stays in the tray while a timer runs or the phone remo
   assert.equal(main.onClose({ quitting: false, timerActive: true, remoteOn: false }), 'hide');
   assert.equal(main.onClose({ quitting: false, timerActive: false, remoteOn: true }), 'tray', 'the phone can still reach it');
   assert.equal(main.onClose({ quitting: true, timerActive: true, remoteOn: true }), 'quit', 'Quit and Windows log-off always win');
+});
+
+test('a PC with hibernate turned off: the app knows, and checks again on every start', async () => {
+  await settle();
+  assert.equal(mainWindow().sent.filter((m) => m[0] === 'state').at(-1)[1].hibernateOff, false, 'this fake PC can hibernate');
+  fakePower.hibernate = false;
+  assert.equal((await invoke('start', { mode: 'time', minutes: 15, ending: 'hibernate' })).ok, true);
+  await settle();
+  await settle();
+  const snap = mainWindow().sent.filter((m) => m[0] === 'state').at(-1)[1];
+  assert.equal(snap.hibernateOff, true);
+  await invoke('cancel');
+  fakePower.hibernate = true;
+  assert.ok(executed.some((c) => String(c.args.at(-1)).endsWith('powercaps.ps1')));
 });

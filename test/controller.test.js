@@ -2,7 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createEngine } = require('../src/shared/engine.js');
-const { createController, GOODNIGHT_MS, CHECK_TIMEOUT_MS, SETTLE_MS } = require('../src/shared/controller.js');
+const { createController, GOODNIGHT_MS, CHECK_TIMEOUT_MS, SETTLE_MS, SETTLE_SLEEP_MS } = require('../src/shared/controller.js');
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
 const MIN = 60000;
@@ -207,7 +207,7 @@ test('if hibernate fails it sleeps, and never shuts down', async () => {
 });
 
 test('after a real command the screen stays black until the PC is clearly still on', async () => {
-  for (const how of ['wait', 'resume']) {
+  for (const how of ['wait', 'resume', 'gap']) {
     const h = harness();
     h.dryRun = false;
     h.start({ ending: 'sleep' });
@@ -216,13 +216,100 @@ test('after a real command the screen stays black until the PC is clearly still 
     assert.equal(h.c.snapshot().phase, 'acting', 'no "welcome back" while Windows is going down');
     assert.equal(h.c.cancel(), false);
     assert.equal(h.active.at(-1), false, 'sleep is no longer blocked');
+    const issued = h.c.snapshot().now;
     if (how === 'resume') {
+      h.t += 2 * 3600 * 1000; // asleep for 2 hours, then Windows reports the wake
       h.c.resume();
       await flush();
-    } else await h.run(SETTLE_MS + 500, 500);
+    } else if (how === 'gap') {
+      h.t += 2 * 3600 * 1000; // asleep; the first tick after waking sees the gap
+      h.c.tick();
+      await flush();
+    } else await h.run(SETTLE_SLEEP_MS + 500, 500);
+    const r = h.c.snapshot().result;
     assert.equal(h.c.snapshot().phase, 'done', how);
     assert.equal(h.power.length, 1);
+    if (how === 'wait') {
+      // Nothing happened: never claim it slept.
+      assert.equal(r.slept, false);
+      assert.equal(r.sleptAt, undefined);
+    } else {
+      assert.equal(r.slept, true, how);
+      assert.ok(Math.abs(r.sleptAt - issued) < 2000, how + ': the time it went to sleep');
+      assert.ok(Math.abs(r.wokeAt - r.sleptAt - 2 * 3600 * 1000) < 2000, how + ': how long it slept');
+    }
   }
+});
+
+test('shut down waits 30 s; sleep and hibernate wait longer before saying "still awake"', async () => {
+  const h = harness();
+  h.dryRun = false;
+  h.start({ ending: 'hibernate' });
+  await h.run(15 * MIN, 1000);
+  await h.run(GOODNIGHT_MS + 500);
+  await h.run(SETTLE_MS + 1000, 500);
+  assert.equal(h.c.snapshot().phase, 'acting', 'still waiting: writing the hibernation file can take a while');
+  await h.run(SETTLE_SLEEP_MS - SETTLE_MS, 500);
+  assert.equal(h.c.snapshot().phase, 'done');
+  assert.equal(h.c.snapshot().result.slept, false);
+  const s = harness();
+  s.dryRun = false;
+  s.start();
+  await s.run(15 * MIN, 1000);
+  await s.run(GOODNIGHT_MS + 500);
+  await s.run(SETTLE_MS + 500, 500);
+  assert.equal(s.c.snapshot().phase, 'done');
+});
+
+test('hibernate turned off on this PC: it sleeps instead, and says so', async () => {
+  // Picked Hibernate.
+  const h = harness({ canHibernate: () => false });
+  h.start({ ending: 'hibernate' });
+  assert.equal(h.c.snapshot().hibernateOff, true);
+  await h.run(15 * MIN, 1000);
+  await h.run(GOODNIGHT_MS + 500);
+  assert.deepEqual(h.power.map((p) => p[0]), ['sleep'], 'asks for sleep straight away, never a failing hibernate');
+  assert.equal(h.c.snapshot().finalEnding, 'sleep');
+  assert.equal(h.c.snapshot().noHibernate, true);
+  assert.ok(h.notes.some(([title]) => title === 'Going to sleep in 60 seconds'));
+
+  // Shut down with unsaved work.
+  const u = harness({ canHibernate: () => false });
+  u.check = async () => ({ unsaved: true, failed: false, titles: ['*a - Notepad'] });
+  u.start();
+  await u.run(15 * MIN, 1000);
+  await u.run(GOODNIGHT_MS + 500);
+  assert.deepEqual(u.power.map((p) => p[0]), ['sleep']);
+  assert.ok(u.notes.some(([title, body]) => title === 'Sleeping instead' && /Hibernate is off on this PC/.test(body)));
+
+  // Sleep picked with unsaved work: already keeps the work, no "instead" message.
+  const s = harness({ canHibernate: () => false });
+  s.check = async () => ({ unsaved: true, failed: false, titles: [] });
+  s.start({ ending: 'sleep' });
+  await s.run(15 * MIN, 1000);
+  await s.run(GOODNIGHT_MS + 500);
+  assert.deepEqual(s.power.map((p) => p[0]), ['sleep']);
+  assert.ok(!s.notes.some(([title]) => /instead/.test(title)));
+
+  // Unknown (Windows hasn't answered yet) counts as "can hibernate"; a throwing check too.
+  for (const canHibernate of [() => null, () => { throw new Error('x'); }]) {
+    const k = harness({ canHibernate });
+    k.start({ ending: 'hibernate' });
+    await k.run(15 * MIN, 1000);
+    await k.run(GOODNIGHT_MS + 500);
+    assert.deepEqual(k.power.map((p) => p[0]), ['hibernate']);
+    assert.equal(k.c.snapshot().hibernateOff, false);
+  }
+});
+
+test('a hibernate that fails is remembered as "slept instead"', async () => {
+  const h = harness();
+  h.powerError = { hibernate: true };
+  h.start({ ending: 'hibernate' });
+  await h.run(15 * MIN, 1000);
+  await h.run(GOODNIGHT_MS + 500);
+  assert.equal(h.c.snapshot().finalEnding, 'sleep');
+  assert.equal(h.c.snapshot().noHibernate, true);
 });
 
 test('a sleep command that returns after waking finishes at once', async () => {

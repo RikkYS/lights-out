@@ -231,7 +231,63 @@ test('goodnight wording for each outcome', () => {
   assert.match(g({ phase: 'done', finalEnding: 'shutdown', result: { ok: true, dryRun: true } }).detail, /Dry run.*shut down/);
   assert.equal(g({ phase: 'done', finalEnding: 'shutdown', result: { ok: false } }).title, 'Still awake');
   assert.match(g({ phase: 'done', finalEnding: 'shutdown', result: { ok: true, dryRun: false } }).detail, /still on/);
-  assert.equal(g({ phase: 'done', finalEnding: 'sleep', result: { ok: true, dryRun: false } }).detail, 'Welcome back.');
+  // The PC never went off: no "welcome back", it says so.
+  const awake = g({ phase: 'done', finalEnding: 'sleep', result: { ok: true, dryRun: false, slept: false } });
+  assert.deepEqual([awake.title, awake.detail, awake.morning], ['Still awake', 'Your PC didn\'t sleep. It\'s still on.', undefined]);
+  assert.equal(g({ phase: 'done', finalEnding: 'hibernate', result: { ok: true, slept: false } }).detail, 'Your PC didn\'t hibernate. It\'s still on.');
+});
+
+test('the wake-up screen: Good morning or Welcome back, and what happened', () => {
+  const g = (patch, result) => words.goodnight(idleSnap(Object.assign({ phase: 'done' }, patch, { result: Object.assign({ ok: true, slept: true }, result) })));
+  const night = at(2026, 1, 1, 23, 41);
+  const morning = g({ ending: 'shutdown', finalEnding: 'hibernate' }, { sleptAt: night, wokeAt: night + (7 * 60 + 32) * 60000 });
+  assert.deepEqual(morning, { title: 'Good morning', detail: 'Your PC hibernated at 23:41 and slept 7 h 32 min.', button: 'Back to the app', morning: true });
+  // Not morning: "Welcome back".
+  const nap = g({ ending: 'sleep', finalEnding: 'sleep' }, { sleptAt: at(2026, 1, 1, 14, 0), wokeAt: at(2026, 1, 1, 14, 45) });
+  assert.deepEqual([nap.title, nap.detail], ['Welcome back', 'Your PC went to sleep at 14:00 and slept 45 min.']);
+  // Hibernate turned off on this PC: it says it slept instead.
+  const off = g({ ending: 'hibernate', finalEnding: 'sleep', noHibernate: true }, { sleptAt: night, wokeAt: night + 8 * 3600000 });
+  assert.equal(off.detail, 'Hibernate is off on this PC, so it slept instead: from 23:41 for 8 h.');
+  assert.equal(off.title, 'Good morning');
+  // Edges of "morning": 5:00 counts, 12:00 doesn't.
+  assert.equal(g({}, { sleptAt: night, wokeAt: at(2026, 1, 2, 5, 0) }).title, 'Good morning');
+  assert.equal(g({}, { sleptAt: night, wokeAt: at(2026, 1, 2, 12, 0) }).title, 'Welcome back');
+  assert.equal(g({}, { sleptAt: night, wokeAt: at(2026, 1, 2, 4, 59) }).title, 'Welcome back');
+});
+
+test('durations read naturally', () => {
+  assert.equal(words.duration(0), 'less than a minute');
+  assert.equal(words.duration(59999), 'less than a minute');
+  assert.equal(words.duration(60000), '1 min');
+  assert.equal(words.duration(45 * 60000), '45 min');
+  assert.equal(words.duration(60 * 60000), '1 h');
+  assert.equal(words.duration((7 * 60 + 32) * 60000 + 59000), '7 h 32 min');
+  assert.equal(words.duration(-5), 'less than a minute');
+});
+
+test('a PC with hibernate turned off: every message says it will sleep instead', () => {
+  const off = (patch) => idleSnap(Object.assign({ hibernateOff: true }, patch));
+  // Picked Hibernate.
+  assert.equal(words.warningTitle(off({ ending: 'hibernate', check: { unsaved: false } })), 'Going to sleep in 42s');
+  assert.equal(words.warningDetail(off({ ending: 'hibernate', check: { unsaved: false } })), 'Hibernate is off on this PC, so it will sleep instead.');
+  assert.equal(words.runningSummary(off({ ending: 'hibernate' })), 'Sleeps at 23:15');
+  // Shut down with unsaved work.
+  const dirty = off({ check: { unsaved: true, failed: false } });
+  assert.equal(words.warningTitle(dirty), 'Going to sleep in 42s');
+  assert.equal(words.warningDetail(dirty), 'Something looks unsaved. Hibernate is off on this PC, so it will sleep instead.');
+  assert.equal(words.warningDetail(off({ check: { unsaved: true, failed: true } })), 'Could not check for unsaved work, so it will sleep.');
+  // Nothing unsaved and Shut down: unchanged.
+  assert.equal(words.warningTitle(off({ check: { unsaved: false } })), 'Shutting down in 42s');
+  // Goodnight screen.
+  const gn = words.goodnight(off({ phase: 'goodnight', finalEnding: 'sleep', noHibernate: true, check: { unsaved: true } }));
+  assert.equal(gn.detail, 'Something looks unsaved. Hibernate is off on this PC, so it\'s going to sleep instead…');
+  assert.equal(words.goodnight(off({ phase: 'goodnight', ending: 'hibernate', finalEnding: 'sleep', noHibernate: true, check: { unsaved: false } })).detail,
+    'Hibernate is off on this PC, so it\'s going to sleep instead…');
+  // Idle summary.
+  const now = at(2026, 1, 1, 22, 0);
+  const base = schema.sanitizeSettings({ ending: 'hibernate' }, now);
+  assert.equal(words.idleSummary(base, now, true), 'Sleeps at 22:30');
+  assert.equal(words.idleSummary(base, now, false), 'Hibernates at 22:30');
 });
 
 test('idle summary', () => {
@@ -265,11 +321,17 @@ test('moon icon darkens', () => {
 test('tray icon: minutes, then seconds, then a moon', () => {
   const at = (remainingMs, ratio = 0.5) => iconFor({ phase: 'running', remainingMs, ratio });
   assert.deepEqual(at(42 * 60000), { text: '42', share: 0.5, tone: 'calm' });
-  assert.deepEqual(at(9 * 60000 - 1), { text: '9', share: 0.5, tone: 'soon' });
+  // Rounded down, like the app's clock: 6:50 left shows 6, not 7.
+  assert.deepEqual(at(6 * 60000 + 50000), { text: '6', share: 0.5, tone: 'soon' });
+  assert.deepEqual(at(9 * 60000 - 1), { text: '8', share: 0.5, tone: 'soon' });
+  assert.equal(at(90000).text, '1', '1:30 left');
+  assert.equal(at(60000).text, '60', 'the last minute counts seconds');
   assert.deepEqual(at(40000, 0.1), { text: '40', share: 0.1, tone: 'last' });
   assert.equal(at(1).text, '1');
-  assert.equal(at(99 * 60000).text, '99');
-  assert.equal(at(100 * 60000).text, '2h');
+  assert.equal(at(99 * 60000 + 59000).text, '99');
+  assert.equal(at(100 * 60000).text, '1h');
+  assert.equal(at(119 * 60000).text, '1h');
+  assert.equal(at(120 * 60000).text, '2h');
   assert.equal(at(720 * 60000).text, '12h');
   assert.equal(at(null).text, '..');
   assert.equal(iconFor({ phase: 'idle', ratio: 1 }).text, '');
@@ -310,7 +372,7 @@ test('tray model', () => {
   const running = trayModel({ phase: 'running', ratio: 0.5, remainingMs: 90000, dryRun: true });
   assert.equal(running.status, '1:30 left');
   assert.match(running.tooltip, /dry run/);
-  assert.deepEqual(running.icon, { text: '2', share: 0.5, tone: 'soon' });
+  assert.deepEqual(running.icon, { text: '1', share: 0.5, tone: 'soon' }, '1:30 left shows 1, like the clock');
   assert.equal(trayModel({ phase: 'running', ratio: 1, remainingMs: null, jobName: 'steam' }).status, 'Waiting for steam');
   const ending = trayModel({ phase: 'goodnight', ratio: 0 });
   assert.equal(ending.canCancel, true);

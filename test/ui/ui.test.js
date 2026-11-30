@@ -390,7 +390,7 @@ test('nothing in the panel overflows or overlaps the ring, in any mode', () => w
   await check('hibernate');
   await page.locator('[data-ending="sleep"]').click();
   await check('sleep');
-  assert.equal(await text(page, '#safeText'), 'Your PC may hibernate instead of sleeping');
+  assert.equal(await text(page, '#safeText'), 'Sleep keeps everything open and wakes up fast');
 }));
 
 test('reduced motion: no animations and no parallax', () => withApp({ reducedMotion: 'reduce' }, async (page) => {
@@ -701,7 +701,7 @@ test('the full-screen Goodnight window shows state and can cancel', () => withAp
 
 test('Settings: About shows the version and checks for updates only when asked', () => withApp({}, async (page) => {
   await page.click('#settingsBtn');
-  await page.waitForFunction(() => document.getElementById('aboutVersion').textContent === '1.0.0');
+  await page.waitForFunction((v) => document.getElementById('aboutVersion').textContent === v, require('../../package.json').version);
   assert.equal(await text(page, '#updateHint'), 'Only checks when you press it.');
   assert.equal((await calls(page)).updateChecks, undefined, 'opening Settings must not check');
   await page.click('#updateBtn');
@@ -729,4 +729,37 @@ test('Settings: About says so when it could not check', () => withApp({ config: 
   await page.waitForFunction(() => /Couldn't check/.test(document.getElementById('updateHint').textContent));
   assert.equal(await text(page, '#updateBtn'), 'Check for updates');
   assert.equal(await page.isDisabled('#updateBtn'), false);
+}));
+
+test('a PC with hibernate turned off: the note under the buttons, and the times say sleep', () => withApp({
+  config: { hibernate: false, settings: { ending: 'hibernate', sel: 30 } }
+}, async (page) => {
+  assert.equal(await text(page, '#safeText'), 'Hibernate is off on this PC · it will sleep instead');
+  assert.equal(await page.locator('#safeLine.note').count(), 1, 'shown as a note');
+  assert.match(await text(page, '#idleSummary'), /^Sleeps at \d\d:\d\d$/);
+  await page.locator('[data-ending="shutdown"]').click();
+  assert.equal(await text(page, '#safeText'), 'Safe shutdown on · sleeps instead if anything is unsaved');
+  assert.equal(await page.locator('#safeLine.note').count(), 0);
+}));
+
+test('the wake-up screen: only after the PC really went off, with the sunrise', () => withApp({
+  time: new Date(2026, 10, 28, 6, 0, 0),
+  config: { dryRun: false, settings: { ending: 'sleep', sel: 15 } }
+}, async (page) => {
+  await page.click('#startBtn');
+  await jump(page, min(15) + 500);
+  await run(page, 6000);
+  // A real command was sent; the screen stays dark until the PC is seen coming back.
+  assert.equal(await page.evaluate(() => window.__fake.controller.snapshot().phase), 'acting');
+  assert.equal(await page.locator('#goodnight.morning').count(), 0);
+  // Asleep for 1 h 30 min, then Windows says it woke up.
+  await page.clock.fastForward(min(90));
+  await page.evaluate(() => window.__fake.controller.resume());
+  await run(page, 500);
+  assert.equal(await text(page, '#gnTitle'), 'Good morning');
+  assert.match(await text(page, '#gnDetail'), /^Your PC went to sleep at 06:15 and slept 1 h 30 min\.$/);
+  assert.equal(await page.locator('#goodnight.morning').count(), 1);
+  assert.equal(await text(page, '#gnButton'), 'Back to the app');
+  await page.click('#gnButton');
+  assert.equal(await page.locator('#goodnight.morning').count(), 0, 'the sunrise goes with the screen');
 }));

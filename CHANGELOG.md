@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.0
+
+**New**
+
+- A wake-up screen: when your PC comes back, it says "Good morning" (or "Welcome back"
+  outside the morning) with a sunrise, and what happened, like "Your PC hibernated at
+  23:41 and slept 7 h 32 min."
+- Clear messages on PCs where hibernate is turned off: a note when you pick Hibernate,
+  and the warning, the unsaved-work message and the wake-up screen all say it will sleep
+  instead. Lights Out asks Windows (no admin rights) and sleeps straight away instead of
+  trying a hibernate that can't work.
+
+**Fixed**
+
+- It only says the PC went off when it really did. If nothing happened, it says
+  "Still awake: your PC didn't hibernate. It's still on."
+- The tray icon counts like the clock: 6:50 left shows 6, not 7.
+- The hint under Sleep no longer says it may hibernate (sleep really sleeps since 1.0.0).
+
 ## 1.0.0 — first release
 
 **Timers**

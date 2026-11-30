@@ -1,7 +1,7 @@
 {
   "name": "lights-out",
   "productName": "Lights Out",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A calm, animated auto-shutdown timer for Windows.",
   "main": "src/main/main.js",
   "private": true,

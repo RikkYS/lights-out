@@ -17,8 +17,11 @@
   const SAMPLE_EVERY_MS = 5000;
   const STALL_MS = time.CONSTANTS.OVERDUE_MS;
   // How long the screen stays black after a real command before we conclude
-  // that the PC is (back) on. Windows normally goes down or to sleep first.
+  // that nothing happened and the PC is still on. Windows normally goes down or
+  // to sleep first; writing the hibernation file can take a while, so sleep and
+  // hibernate get longer.
   const SETTLE_MS = 30000;
+  const SETTLE_SLEEP_MS = 90000;
 
   const WORDS = {
     shutdown: { doing: 'Shutting down', done: 'shut down' },
@@ -47,6 +50,10 @@
     let pending = null; // a command was issued; waiting to see what happens
     let woke = false; // the PC woke up while the action was in progress
     let warnMs = time.CONSTANTS.WARNING_MS; // this run's warning length
+    let noHibernate = false; // this run sleeps because hibernate is off (or failed)
+
+    /** True when Windows says this PC can't hibernate (unknown counts as can). */
+    const hibernateOff = () => !!deps.canHibernate && safely('hibernate check', () => deps.canHibernate()) === false;
 
     function snapshot() {
       const info = phase === 'running' ? engine.info() : null;
@@ -67,6 +74,8 @@
         recovered,
         check: check === 'pending' ? { pending: true } : check,
         result,
+        hibernateOff: hibernateOff(),
+        noHibernate,
         dryRun: !!deps.isDryRun()
       };
     }
@@ -121,6 +130,7 @@
       recovered = false;
       pending = null;
       woke = false;
+      noHibernate = false;
       sampling = false;
       lastSample = -Infinity;
     }
@@ -201,11 +211,16 @@
 
     function decide() {
       const unsaved = check.unsaved && ending !== 'hibernate';
-      finalEnding = unsaved ? 'hibernate' : ending;
-      if (unsaved && deps.notify) {
-        safely('notify', () => deps.notify('Hibernating instead',
-          check.failed ? 'Could not check for unsaved work, so your PC will hibernate to be safe.'
-            : 'Something looks unsaved, so your PC will hibernate instead.'));
+      const target = unsaved ? 'hibernate' : ending;
+      // Hibernate turned off on this PC: sleep, which also keeps open work.
+      noHibernate = target === 'hibernate' && hibernateOff();
+      finalEnding = noHibernate ? 'sleep' : target;
+      if (unsaved && finalEnding !== ending && deps.notify) {
+        const off = noHibernate;
+        safely('notify', () => deps.notify(off ? 'Sleeping instead' : 'Hibernating instead',
+          check.failed
+            ? 'Could not check for unsaved work, so your PC will ' + (off ? 'sleep' : 'hibernate') + ' to be safe.'
+            : 'Something looks unsaved, so your PC will ' + (off ? 'sleep instead. Hibernate is off on this PC.' : 'hibernate instead.')));
       }
     }
 
@@ -224,6 +239,7 @@
         const fallback = await attempt('sleep', dryRun);
         if (fallback.ok) {
           finalEnding = 'sleep';
+          noHibernate = true;
           outcome = fallback;
         }
       }
@@ -233,11 +249,11 @@
       const slept = woke || now() - issued >= STALL_MS;
       if (outcome.ok && !dryRun && !slept) {
         // Stay on the black screen: Windows is about to go down or to sleep.
-        pending = { since: now(), outcome };
+        pending = { since: now(), issued, outcome };
         emit();
         return;
       }
-      await finish(outcome);
+      await finish(outcome.ok && !dryRun ? Object.assign({}, outcome, { slept: true, sleptAt: issued, wokeAt: now() }) : outcome);
     }
 
     async function finish(outcome) {
@@ -250,8 +266,13 @@
       emit();
     }
 
-    function settle() {
-      finish(pending.outcome).catch((e) => log('finishing failed: ' + e.message));
+    /**
+     * The black screen ends. `slept` says whether the PC really went off (a wake
+     * was seen) or the wait simply ran out with the PC still on.
+     */
+    function settle(slept) {
+      const extra = slept ? { slept: true, sleptAt: pending.issued, wokeAt: now() } : { slept: false };
+      finish(Object.assign({}, pending.outcome, extra)).catch((e) => log('finishing failed: ' + e.message));
     }
 
     async function attempt(action, dryRun) {
@@ -280,7 +301,7 @@
     /** Called when Windows reports that the PC woke up. */
     function resume() {
       if (phase === 'goodnight' || phase === 'acting') woke = true;
-      if (phase === 'acting' && pending) settle();
+      if (phase === 'acting' && pending) settle(true);
       else if (phase === 'goodnight' && !goodnight.acting) backToWarning();
       else if (phase === 'running' && engine.resume()) {
         recovered = true;
@@ -294,7 +315,12 @@
       const stalled = now() - lastTick > STALL_MS;
       lastTick = now();
       if (phase === 'goodnight' && stalled && !goodnight.acting) backToWarning();
-      if (phase === 'acting' && pending && now() - pending.since >= SETTLE_MS) settle();
+      if (phase === 'acting' && pending) {
+        // A long gap between ticks means the PC was off, even if the wake event
+        // hasn't arrived yet; a plain timeout means nothing happened.
+        if (stalled) settle(true);
+        else if (now() - pending.since >= (finalEnding === 'shutdown' ? SETTLE_MS : SETTLE_SLEEP_MS)) settle(false);
+      }
       if (phase === 'running') {
         if (engine.tick().recovered) {
           recovered = true;
@@ -310,7 +336,8 @@
             if (deps.notify) {
               const secs = Math.ceil(info.remainingMs / 1000);
               const when = secs > 90 ? Math.round(secs / 60) + ' minutes' : secs + ' seconds';
-              safely('notify', () => deps.notify(WORDS[ending].doing + ' in ' + when,
+              const shown = ending === 'hibernate' && hibernateOff() ? 'sleep' : ending;
+              safely('notify', () => deps.notify(WORDS[shown].doing + ' in ' + when,
                 'Open Lights Out to add 15 minutes or cancel.'));
             }
             if (deps.onWarning) safely('show window', () => deps.onWarning());
@@ -345,5 +372,5 @@
     };
   }
 
-  return { createController, GOODNIGHT_MS, CHECK_TIMEOUT_MS, SAMPLE_EVERY_MS, SETTLE_MS, WORDS };
+  return { createController, GOODNIGHT_MS, CHECK_TIMEOUT_MS, SAMPLE_EVERY_MS, SETTLE_MS, SETTLE_SLEEP_MS, WORDS };
 });
