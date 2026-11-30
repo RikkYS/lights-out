@@ -24,6 +24,9 @@ contextBridge.exposeInMainWorld('lightsOut', {
   close: () => call('close'),
   remoteInfo: () => call('remote-info'),
   remoteForget: () => call('remote-forget'),
+  appInfo: () => call('app-info'),
+  checkUpdate: () => call('check-update'),
+  openLink: (name) => call('open-link', name),
   onRemote: (callback) => {
     const listener = (event, info) => callback(info);
     ipcRenderer.on('remote', listener);

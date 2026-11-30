@@ -698,3 +698,35 @@ test('the full-screen Goodnight window shows state and can cancel', () => withAp
   await page.click('#gnButton');
   assert.equal(await page.evaluate(() => window.__fake.controller.snapshot().phase), 'idle');
 }));
+
+test('Settings: About shows the version and checks for updates only when asked', () => withApp({}, async (page) => {
+  await page.click('#settingsBtn');
+  await page.waitForFunction(() => document.getElementById('aboutVersion').textContent === '1.0.0');
+  assert.equal(await text(page, '#updateHint'), 'Only checks when you press it.');
+  assert.equal((await calls(page)).updateChecks, undefined, 'opening Settings must not check');
+  await page.click('#updateBtn');
+  await page.waitForSelector('#upToDate:not([hidden])');
+  assert.equal(await visible(page, '#updateBtn'), false);
+  assert.equal(await text(page, '#updateHint'), 'Checked just now.');
+  await page.click('#whatsNew');
+  await page.click('#githubLink');
+  assert.deepEqual((await calls(page)).links, ['changelog', 'repo']);
+}));
+
+test('Settings: About offers a newer version and opens the download page', () => withApp({ config: { update: { state: 'update', latest: '1.1.0' } } }, async (page) => {
+  await page.click('#settingsBtn');
+  await page.click('#updateBtn');
+  await page.waitForFunction(() => document.getElementById('updateBtn').textContent === 'Get 1.1.0');
+  assert.equal(await text(page, '#updateHint'), 'A new version is out.');
+  await page.click('#updateBtn');
+  assert.deepEqual((await calls(page)).links, ['releases']);
+  assert.equal((await calls(page)).updateChecks.length, 1);
+}));
+
+test('Settings: About says so when it could not check', () => withApp({ config: { update: { state: 'error' } } }, async (page) => {
+  await page.click('#settingsBtn');
+  await page.click('#updateBtn');
+  await page.waitForFunction(() => /Couldn't check/.test(document.getElementById('updateHint').textContent));
+  assert.equal(await text(page, '#updateBtn'), 'Check for updates');
+  assert.equal(await page.isDisabled('#updateBtn'), false);
+}));

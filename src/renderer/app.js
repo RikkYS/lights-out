@@ -211,9 +211,45 @@
     try { renderRemote(await api.remoteInfo()); } catch { renderRemote(null); }
   }
 
+  // ---- about / updates -----------------------------------------------------
+  // Asks GitHub only when "Check for updates" is pressed.
+
+  let newer = null; // the version to offer, once a check found one
+
+  async function showVersion() {
+    if ($('aboutVersion').textContent || !api.appInfo) return;
+    try { text($('aboutVersion'), (await api.appInfo()).version); } catch { /* stays blank */ }
+  }
+
+  function renderUpdate(result) {
+    const btn = $('updateBtn');
+    btn.disabled = false;
+    newer = result && result.state === 'update' ? result.latest : null;
+    btn.classList.toggle('newer', !!newer);
+    const latest = !!result && result.state === 'latest';
+    show(btn, !latest);
+    show($('upToDate'), latest);
+    if (newer) {
+      text(btn, 'Get ' + newer);
+      text($('updateHint'), 'A new version is out.');
+    } else {
+      text(btn, 'Check for updates');
+      text($('updateHint'), latest ? 'Checked just now.' : 'Couldn\'t check. Are you online?');
+    }
+  }
+
+  async function checkUpdate() {
+    if (newer) { api.openLink('releases'); return; }
+    const btn = $('updateBtn');
+    btn.disabled = true;
+    text(btn, 'Checking…');
+    try { renderUpdate(await api.checkUpdate()); } catch { renderUpdate(null); }
+  }
+
   function openSettings() {
     closePicker();
     show($('settingsSheet'), true);
+    showVersion();
     refreshRemote(); // after showing: it only works while the sheet is open
     clearInterval(remoteTimer);
     // The pairing code renews itself; keep the QR code current while it shows.
@@ -418,6 +454,9 @@
     });
     $('remoteForget').addEventListener('click', async () => renderRemote(await api.remoteForget()));
     if (api.onRemote) api.onRemote((info) => { if (!$('settingsSheet').hidden) renderRemote(info); });
+    $('updateBtn').addEventListener('click', checkUpdate);
+    $('whatsNew').addEventListener('click', () => api.openLink('changelog'));
+    $('githubLink').addEventListener('click', () => api.openLink('repo'));
     for (const b of all('[data-warn]')) b.addEventListener('click', () => change({ warnSeconds: Number(b.dataset.warn) }));
     $('minBtn').addEventListener('click', () => api.minimize());
     $('closeBtn').addEventListener('click', () => api.close());

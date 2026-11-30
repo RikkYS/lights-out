@@ -61,7 +61,7 @@ Already in bed? Start, extend or cancel the timer from your phone's browser. It'
 ## Questions
 
 - **Is it free?** Yes, and open source (MIT).
-- **Does it collect any data?** No. No analytics, no account, and nothing is sent over the internet.
+- **Does it collect any data?** No. No analytics and no account. It only goes online when you press **Check for updates** in Settings, to ask GitHub for the latest version number.
 - **What do I need?** Windows 10 or 11 (64-bit). About 320 MB of disk space.
 - **"Windows protected your PC"?** The installer isn't code-signed yet. Click **More info → Run anyway**.
 - **Can it lose my work?** It checks for unsaved files first and hibernates instead if it finds any. It can't see every app, so still save anything important.

@@ -21,6 +21,7 @@ const { runPower } = require('./power.js');
 const { checkUnsaved } = require('./unsaved.js');
 const { listBusy, sampleJob } = require('./processes.js');
 const { createRemote } = require('./remote.js');
+const updates = require('./updates.js');
 const qrcode = require('qrcode-generator');
 
 const APP_ID = 'com.lightsout.timer';
@@ -287,6 +288,14 @@ function registerIpc() {
   });
   handle('minimize', () => hideToTray());
   handle('close', () => { if (win) win.close(); });
+  handle('app-info', () => ({ version: app.getVersion() }));
+  handle('check-update', () => updates.checkForUpdate({ current: app.getVersion() }));
+  // Only the named pages in updates.LINKS; the page can't ask for any other address.
+  handle('open-link', (name) => {
+    if (!Object.prototype.hasOwnProperty.call(updates.LINKS, name)) return false;
+    electron.shell.openExternal(updates.LINKS[name]);
+    return true;
+  });
 }
 
 /**

@@ -329,6 +329,11 @@ h1, h2 { margin: 0; }
 .remoteaddr { font-variant-numeric: tabular-nums; color: var(--soft); overflow-wrap: anywhere; }
 .remotephones { color: var(--accent); }
 .remotetip { color: var(--soft); }
+/* About: version and the update check. */
+.setkicker { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.aboutversion { color: var(--muted); font-variant-numeric: tabular-nums; }
+.uptodate { font-size: 12px; color: #8FD6A0; }
+#updateBtn.newer { border-color: var(--accent); color: var(--accent); }
 .linkbtn { border: 0; padding: 0; background: none; color: var(--accent); font-size: 12px; text-decoration: underline; cursor: pointer; }
 .remoteerr { color: #FFB4A8; }
 .warnseg button { height: 28px; border-radius: 8px; padding: 0 9px; flex: 0 0 auto; font-size: 12px; }

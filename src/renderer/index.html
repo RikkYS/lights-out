@@ -188,6 +188,15 @@
       </div>
       <span class="sethint remoteerr" id="remoteError" role="alert" hidden></span>
     </div>
+    <div class="setgroup" id="about">
+      <span class="setkicker">About</span>
+      <div class="setrow">
+        <span class="setlabel">Lights Out <span class="aboutversion" id="aboutVersion"></span></span>
+        <button type="button" class="ghost small" id="updateBtn">Check for updates</button>
+        <span class="uptodate" id="upToDate" hidden>✓ Up to date</span>
+      </div>
+      <span class="sethint"><span id="updateHint" aria-live="polite">Only checks when you press it.</span> <button type="button" class="linkbtn" id="whatsNew">What's new</button> · <button type="button" class="linkbtn" id="githubLink">GitHub</button></span>
+    </div>
   </div>
 
   <div id="warning" role="alertdialog" aria-labelledby="warnTitle" aria-describedby="warnDetail" hidden>

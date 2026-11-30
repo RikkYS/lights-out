@@ -13,7 +13,9 @@ before it's public. You'll get an answer as soon as possible.
   Nothing else is run with your rights, and it never asks for admin rights.
 - It reads **window titles** to look for unsaved work, and the **list of running
   programs** for "When done". This stays on your PC.
-- It sends **nothing over the internet**: no analytics, no updates check, no account.
+- It sends **nothing over the internet** on its own: no analytics, no account, no automatic update check.
+  **Check for updates** in Settings asks GitHub for the latest version number, only when you
+  press it. Nothing about your PC is sent, and the links it opens are fixed GitHub pages.
 
 ## The phone remote
 

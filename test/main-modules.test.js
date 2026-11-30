@@ -244,3 +244,30 @@ test('tray menu and tooltip follow the timer', () => {
   assert.equal(panelClicks[0].width, 16, 'a click opens the card');
   assert.equal(log.images, 1);
 });
+
+test('updates: version compare and the GitHub check', async () => {
+  const updates = require('../src/main/updates.js');
+  assert.equal(updates.compare('1.1.0', '1.0.9') > 0, true);
+  assert.equal(updates.compare('v1.0.0', '1.0.0'), 0);
+  assert.equal(updates.compare('1.0.10', '1.0.9') > 0, true);
+  assert.ok(Number.isNaN(updates.compare('1.0.0-beta', '1.0.0')));
+  const reply = (body, ok = true) => async (url, options) => {
+    assert.equal(url, updates.LATEST_API);
+    assert.equal(options.headers['User-Agent'], 'Lights-Out');
+    return { ok, json: async () => body };
+  };
+  assert.deepEqual(await updates.checkForUpdate({ current: '1.0.0', fetch: reply({ tag_name: 'v1.1.0' }) }), { state: 'update', current: '1.0.0', latest: '1.1.0' });
+  assert.deepEqual(await updates.checkForUpdate({ current: '1.0.0', fetch: reply({ tag_name: 'v1.0.0' }) }), { state: 'latest', current: '1.0.0', latest: '1.0.0' });
+  assert.equal((await updates.checkForUpdate({ current: '1.1.0', fetch: reply({ tag_name: 'v1.0.0' }) })).state, 'latest');
+  // A private repo, no network or a strange reply: never throws, just "error".
+  assert.equal((await updates.checkForUpdate({ current: '1.0.0', fetch: reply({}, false) })).state, 'error');
+  assert.equal((await updates.checkForUpdate({ current: '1.0.0', fetch: reply({ tag_name: 'nightly' }) })).state, 'error');
+  assert.equal((await updates.checkForUpdate({ current: '1.0.0', fetch: async () => { throw new Error('offline'); } })).state, 'error');
+});
+
+test('updates: the links point at this project on GitHub', () => {
+  const { LINKS } = require('../src/main/updates.js');
+  const pkg = require('../package.json');
+  const repo = pkg.repository.url.replace(/^git\+/, '').replace(/\.git$/, '');
+  for (const url of Object.values(LINKS)) assert.ok(url === repo || url.startsWith(repo + '/'), url);
+});

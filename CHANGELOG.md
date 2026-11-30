@@ -25,7 +25,8 @@
 **Everyday use**
 
 - Lives in the tray, showing the minutes left; a small card to start, extend or cancel.
-- Settings: Start with Windows, warning length, animations, phone remote.
+- Settings: Start with Windows, warning length, animations, phone remote, and About
+  with the version and a Check for updates button (only checks when you press it).
 - Phone remote: pair with a QR code and control the timer from your phone's browser
   on your home Wi-Fi.
 - A one-page installer for your account only (no admin rights).

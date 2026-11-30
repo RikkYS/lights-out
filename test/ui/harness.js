@@ -103,6 +103,10 @@ function stub(config) {
     remoteInfo: async () => (config.remote ? Object.assign({}, config.remote, calls.forgot ? { phones: 0 } : {}) : { on: false, phones: 0 }),
     remoteForget: async () => { calls.forgot = true; return Object.assign({}, config.remote, { phones: 0 }); },
     onRemote: () => () => {},
+    // About: config.update is what "Check for updates" finds ({ state, latest }).
+    appInfo: async () => ({ version: '1.0.0' }),
+    checkUpdate: async () => { (calls.updateChecks = calls.updateChecks || []).push(1); return Object.assign({ current: '1.0.0' }, config.update || { state: 'latest', latest: '1.0.0' }); },
+    openLink: async (name) => { (calls.links = calls.links || []).push(name); return true; },
     onState: (fn) => { listeners.push(fn); return () => {}; }
   };
 }

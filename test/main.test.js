@@ -36,6 +36,7 @@ state.login = [];
 app.setLoginItemSettings = (o) => state.login.push(o);
 app.getLoginItemSettings = () => ({ openAtLogin: state.login.length ? state.login.at(-1).openAtLogin : false });
 app.getPath = () => userData;
+app.getVersion = () => '1.0.0';
 app.whenReady = () => Promise.resolve();
 app.quit = () => {
   state.quitCalls++;
@@ -116,7 +117,8 @@ const electron = {
     popUpContextMenu(m) { state.trayMenu = m; }
     destroy() { state.trayGone = true; }
   },
-  nativeImage: { createFromBitmap: () => ({ addRepresentation() {} }) }
+  nativeImage: { createFromBitmap: () => ({ addRepresentation() {} }) },
+  shell: { openExternal: (url) => { (state.opened = state.opened || []).push(url); } }
 };
 
 const originalLoad = Module._load;
@@ -332,4 +334,15 @@ test('quitting mid-timer cleans up, and no power command ever ran', async () => 
   assert.equal(state.trayGone, true);
   assert.equal(state.blockers.at(-1), 'stop');
   assert.ok(executed.every((c) => c.file === 'powershell.exe'), JSON.stringify(executed.map((c) => c.file)));
+});
+
+test('About: version, and links only to the named GitHub pages', async () => {
+  assert.deepEqual(await invoke('app-info'), { version: '1.0.0' });
+  state.opened = [];
+  assert.equal(await invoke('open-link', 'releases'), true);
+  for (const bad of ['https://evil.example/', 'constructor', '__proto__', '', null, 42]) {
+    assert.equal(await invoke('open-link', bad), false, String(bad));
+  }
+  assert.deepEqual(state.opened, ['https://github.com/RikkYS/lights-out/releases/latest']);
+  await assert.rejects(invoke('open-link', 'repo', 'https://example.com/'), /Untrusted/);
 });
