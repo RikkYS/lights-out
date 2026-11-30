@@ -6,6 +6,14 @@
   "main": "src/main/main.js",
   "private": true,
   "license": "MIT",
+  "homepage": "https://github.com/RikkYS/lights-out#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RikkYS/lights-out.git"
+  },
+  "bugs": {
+    "url": "https://github.com/RikkYS/lights-out/issues"
+  },
   "scripts": {
     "start": "electron .",
     "test": "node --test \"test/*.test.js\"",
