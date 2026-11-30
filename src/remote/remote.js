@@ -76,7 +76,9 @@
       saveToken(data.token);
       return true;
     } catch (e) {
-      showPair(e.message === 'Failed to fetch' ? 'Could not reach your PC. Is your phone on the same Wi-Fi?' : e.message);
+      // fetch() fails with a TypeError whose text differs per browser
+      // ("Failed to fetch", Safari's "Load failed", Firefox's "NetworkError...").
+      showPair(e instanceof TypeError ? 'Could not reach your PC. Is your phone on the same Wi-Fi?' : e.message);
       return false;
     }
   }

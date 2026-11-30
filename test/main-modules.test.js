@@ -43,6 +43,28 @@ test('a failed command rejects with its message', async () => {
   await assert.rejects(runPower('rm -rf', { dryRun: false }), /Unknown power action/);
 });
 
+test('sleep: really sleeps via the bundled script, and reports when Windows refuses', async () => {
+  const calls = [];
+  const fake = (stdout) => (file, args, options, done) => { calls.push({ file, args, options }); done(null, stdout, ''); };
+  await runPower('sleep', { dryRun: false, log: quiet, execFile: fake('{"ok":true}') });
+  assert.match(calls[0].file, /System32\\WindowsPowerShell\\v1\.0\\powershell\.exe$/);
+  assert.deepEqual(calls[0].args.slice(0, 5), ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File']);
+  assert.match(calls[0].args[5], /scripts[\\/]sleep\.ps1$/);
+  assert.equal(fs.existsSync(calls[0].args[5]), true);
+  assert.ok(calls[0].options.timeout >= 12 * 3600 * 1000, 'it only returns after the PC wakes');
+  await assert.rejects(runPower('sleep', { dryRun: false, log: quiet, execFile: fake('{"ok":false,"error":"Windows did not go to sleep."}') }), /did not go to sleep/);
+  await assert.rejects(runPower('sleep', { dryRun: false, log: quiet, execFile: fake('garbage') }), /did not go to sleep/);
+  // Dry run only logs it.
+  const logs = [];
+  await runPower('sleep', { dryRun: true, log: (m) => logs.push(m), execFile: () => { throw new Error('ran'); } });
+  assert.match(logs[0], /DRY RUN.*powershell\.exe.*sleep\.ps1/);
+  // The script asks for sleep (Suspend), never hibernate, and says whether it worked.
+  const ps = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'scripts', 'sleep.ps1'), 'utf8');
+  assert.match(ps, /SetSuspendState\(\[System\.Windows\.Forms\.PowerState\]::Suspend, \$false, \$false\)/);
+  const code = ps.split(/\r?\n/).filter((l) => !/^\s*#/.test(l)).join('\n'); // comments may name them
+  assert.doesNotMatch(code, /Hibernate|rundll32|shutdown/i);
+});
+
 test('PowerShell is called with a fixed command line', async () => {
   let seen;
   const result = await runScript('processes', {

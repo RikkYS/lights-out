@@ -2,7 +2,7 @@
   <img src="docs/hero.png" alt="Lights Out: fall asleep, your PC turns itself off">
 </p>
 
-<h3 align="center">The sleep timer for Windows that won't lose your work.</h3>
+<h3 align="center">The sleep timer for Windows that looks out for your work.</h3>
 
 <p align="center">
   <a href="../../releases/latest"><b>⬇ Download for Windows</b></a> &nbsp;·&nbsp; free &nbsp;·&nbsp; no account &nbsp;·&nbsp; no admin rights
@@ -28,7 +28,7 @@
 
 <p align="center">
   <img src="docs/card-timers.png" width="400" alt="Three ways to time it: a countdown, a clock time, or when a program is done">
-  <img src="docs/card-safety.png" width="400" alt="Never loses your work: if something is unsaved it hibernates instead">
+  <img src="docs/card-safety.png" width="400" alt="Looks out for your work: if something looks unsaved it hibernates instead">
 </p>
 <p align="center">
   <img src="docs/card-scenes.png" width="400" alt="Four calm scenes: pixel art, each with its own sound and goodnight ending">
@@ -64,7 +64,7 @@ Already in bed? Start, extend or cancel the timer from your phone's browser. It'
 - **Does it collect any data?** No. No analytics and no account. It only goes online when you press **Check for updates** in Settings, to ask GitHub for the latest version number.
 - **What do I need?** Windows 10 or 11 (64-bit). About 320 MB of disk space.
 - **"Windows protected your PC"?** The installer isn't code-signed yet. Click **More info → Run anyway**.
-- **Can it lose my work?** It checks for unsaved files first and hibernates instead if it finds any. It can't see every app, so still save anything important.
+- **Can it lose my work?** It tries hard not to. It looks for unsaved work in window titles and hibernates instead if it finds any, and shut down never forces programs closed. But some apps don't show unsaved changes in their title (an already-saved Word file you've edited, for example), so save anything important first.
 - **Does the phone remote work away from home?** No. Your phone has to be on the same Wi-Fi as the PC. It works on iPhone and Android, in the browser.
 - **How do I remove it?** Windows Settings → Apps → Lights Out → Uninstall.
 - **Found a bug or have an idea?** [Open an issue](../../issues/new/choose). Security problems: please see [SECURITY.md](SECURITY.md).

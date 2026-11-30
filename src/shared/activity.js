@@ -29,8 +29,9 @@
       const name = baseName(row.name);
       if (!name) continue;
       const key = name.toLowerCase();
-      const entry = map.get(key) || { name, cpu: 0, io: 0, readable: false };
-      if (!row.unreadable) entry.readable = true;
+      const entry = map.get(key) || { name, cpu: 0, io: 0, readable: false, hidden: false };
+      if (row.unreadable) entry.hidden = true; // at least one copy can't be measured
+      else entry.readable = true;
       entry.cpu += Number(row.cpu) || 0;
       entry.io += Number(row.io) || 0;
       map.set(key, entry);
@@ -67,8 +68,9 @@
     if (map.size === 0) return { ok: false };
     const entry = map.get(String(name).toLowerCase());
     if (!entry) return { ok: true, running: false, idle: true };
-    // Running but not measurable (e.g. runs as administrator): never call it quiet.
-    if (!entry.readable) return { ok: true, running: true, idle: false };
+    // Running but not (fully) measurable, e.g. a copy runs as administrator: the
+    // part we can't see may be the busy one, so never call it quiet.
+    if (entry.hidden) return { ok: true, running: true, idle: false };
     return { ok: true, running: true, idle: entry.cpu < IDLE_CPU && entry.io < IDLE_BYTES };
   }
 

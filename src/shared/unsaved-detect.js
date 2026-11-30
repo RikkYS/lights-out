@@ -6,9 +6,12 @@
 })(globalThis, function () {
   'use strict';
 
-  // Never-saved Office documents keep their default name in the title.
-  const OFFICE_DEFAULT = /^(document\d*|book\d+|presentation\d+|drawing\d+)(\.\w+)?(\s+\[[^\]]*\]|\s+\([^)]*\))*\s+[-–—]\s+(microsoft\s+)?(word|excel|powerpoint|visio)\b/i;
+  // Never-saved Office documents keep their default name in the title, in English
+  // and common other languages (Dokument1, Documento1, Libro1, Classeur1, Mappe1...).
+  const OFFICE_DEFAULT = /^(document\d*|dokument\d*|documento\d*|book\d+|libro\d+|classeur\d+|mappe\d+|pasta\d+|map\d+|zeszyt\d+|presentation\d+|pr[ée]sentation\d+|presentaci[óo]n\d+|presentazione\d+|apresenta[çc][ãa]o\d+|pr[äa]sentation\d+|drawing\d+)(\.\w+)?(\s+\[[^\]]*\]|\s+\([^)]*\))*\s+[-–—]\s+(microsoft\s+)?(word|excel|powerpoint|visio)\b/i;
   const OFFICE_APP = /[-–—]\s+(microsoft\s+)?(word|excel|powerpoint|visio)\b/i;
+  // Never-saved files in many apps: "Untitled - Paint", "Untitled-1 - Krita".
+  const UNTITLED = /^untitled(?:[-\s]?\d+)?(\.\w+)?\s+[-–—]\s+\S/i;
   const OFFICE_MARKER = /\b(unsaved|autorecovered|auto-recovered|recovered)\b/i;
 
   function looksUnsaved(title) {
@@ -19,6 +22,8 @@
     if (t.includes('●')) return true; // VS Code and friends
     if (/\S\*\s+[-–—]\s+\S/.test(t)) return true; // "file.txt* - Editor"
     if (OFFICE_DEFAULT.test(t)) return true;
+    // Notepad marks real edits with "*", so its blank "Untitled - Notepad" is fine.
+    if (UNTITLED.test(t) && !/[-–—]\s+notepad$/i.test(t)) return true;
     if (OFFICE_APP.test(t) && OFFICE_MARKER.test(t)) return true;
     return false;
   }

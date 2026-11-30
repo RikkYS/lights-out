@@ -229,7 +229,7 @@
       }
       if (stale()) return;
       if (deps.onActive) safely('power blocker', () => deps.onActive(false));
-      // A command that only returned after a sleep (rundll32 does) is finished.
+      // A command that only returned after a sleep (sleep.ps1 does) is finished.
       const slept = woke || now() - issued >= STALL_MS;
       if (outcome.ok && !dryRun && !slept) {
         // Stay on the black screen: Windows is about to go down or to sleep.

@@ -346,3 +346,10 @@ test('About: version, and links only to the named GitHub pages', async () => {
   assert.deepEqual(state.opened, ['https://github.com/RikkYS/lights-out/releases/latest']);
   await assert.rejects(invoke('open-link', 'repo', 'https://example.com/'), /Untrusted/);
 });
+
+test('closing the window: stays in the tray while a timer runs or the phone remote is on', () => {
+  assert.equal(main.onClose({ quitting: false, timerActive: false, remoteOn: false }), 'quit');
+  assert.equal(main.onClose({ quitting: false, timerActive: true, remoteOn: false }), 'hide');
+  assert.equal(main.onClose({ quitting: false, timerActive: false, remoteOn: true }), 'tray', 'the phone can still reach it');
+  assert.equal(main.onClose({ quitting: true, timerActive: true, remoteOn: true }), 'quit', 'Quit and Windows log-off always win');
+});

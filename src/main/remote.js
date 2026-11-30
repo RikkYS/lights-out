@@ -20,10 +20,13 @@ const path = require('path');
 const PORT = 47800;
 const PORT_TRIES = 10;
 const PAIR_MS = 10 * 60 * 1000;
-const MAX_FAILS = 8;
+const MAX_FAILS = 8; // wrong codes from one address before it is locked out
+const MAX_FAILS_ALL = 40; // from all addresses together
 const LOCK_MS = 5 * 60 * 1000;
 const MAX_PHONES = 5;
 const MAX_BODY = 2048;
+const MIN_MINUTES = 15; // matches the app's countdown choices
+const MAX_MINUTES = 720;
 const SCENES = ['moon', 'cat', 'aurora', 'rain'];
 const ENDINGS = ['shutdown', 'sleep', 'hibernate'];
 
@@ -112,8 +115,9 @@ function createRemote(deps, { host = '0.0.0.0', port = PORT, now = Date.now, int
   let boundPort = null;
   const sockets = new Set();
   let pairing = null; // { code, until }
-  let fails = [];
+  let fails = []; // wrong codes from anyone
   let lockedUntil = 0;
+  const tries = new Map(); // address -> { fails, lockedUntil }
 
   function loadPhones() {
     try {
@@ -203,13 +207,26 @@ function createRemote(deps, { host = '0.0.0.0', port = PORT, now = Date.now, int
       const body = await readJson(req);
       const t = now();
       if (t < lockedUntil) return send(res, 429, { error: 'Too many tries. Wait a few minutes, then scan the code again.' });
-      const good = pairing && t < pairing.until && typeof body.code === 'string' && body.code.length === pairing.code.length &&
-        crypto.timingSafeEqual(Buffer.from(body.code), Buffer.from(pairing.code));
+      // Locks count per address, so one device guessing can't lock out the real phone.
+      // A wider lock still caps guesses spread over many addresses.
+      const who = plain(req.socket.remoteAddress);
+      const mine = tries.get(who) || { fails: [], lockedUntil: 0 };
+      if (t < mine.lockedUntil || t < lockedUntil) return send(res, 429, { error: 'Too many tries. Wait a few minutes, then scan the code again.' });
+      // Compare bytes, not characters: non-ASCII text has more bytes than letters.
+      const given = typeof body.code === 'string' ? Buffer.from(body.code, 'utf8') : null;
+      const good = pairing && t < pairing.until && given && given.length === Buffer.byteLength(pairing.code) &&
+        crypto.timingSafeEqual(given, Buffer.from(pairing.code));
       if (!good) {
+        mine.fails = mine.fails.filter((f) => t - f < PAIR_MS).concat(t);
+        if (mine.fails.length >= MAX_FAILS) { mine.lockedUntil = t + LOCK_MS; mine.fails = []; }
+        tries.set(who, mine);
         fails = fails.filter((f) => t - f < PAIR_MS).concat(t);
-        if (fails.length >= MAX_FAILS) { lockedUntil = t + LOCK_MS; fails = []; }
+        if (fails.length >= MAX_FAILS_ALL) { lockedUntil = t + LOCK_MS; fails = []; }
+        // Forget addresses that have gone quiet, so the list stays small.
+        for (const [k, v] of tries) if (!v.fails.some((f) => t - f < PAIR_MS) && t >= v.lockedUntil) tries.delete(k);
         return send(res, 403, { error: 'That code is not valid any more. Open Settings on your PC and scan the new code.' });
       }
+      tries.delete(who);
       pairing = null; // one phone per code
       const token = crypto.randomBytes(32).toString('base64url');
       phones.push({ id: crypto.randomBytes(6).toString('hex'), name: phoneName(req.headers['user-agent']), hash: hash(token), paired: t });
@@ -226,11 +243,19 @@ function createRemote(deps, { host = '0.0.0.0', port = PORT, now = Date.now, int
     if (req.method !== 'POST') return send(res, 405, { error: 'Not allowed' });
     const body = await readJson(req);
     if (route === '/api/start') {
-      const patch = {};
-      if (SCENES.includes(body.scene)) patch.scene = body.scene;
-      if (ENDINGS.includes(body.ending)) patch.ending = body.ending;
-      if (Object.keys(patch).length) deps.saveSettings(patch);
-      const reply = await deps.start({ mode: 'time', minutes: body.minutes, ending: body.ending });
+      // The same lengths the app offers: 15 to 720 minutes, in 15-minute steps.
+      const m = body.minutes;
+      if (!Number.isInteger(m) || m < MIN_MINUTES || m > MAX_MINUTES || m % MIN_MINUTES !== 0) {
+        return send(res, 400, Object.assign({ ok: false, error: 'Pick 15 minutes or more.' }, state()));
+      }
+      const reply = await deps.start({ mode: 'time', minutes: m, ending: body.ending });
+      // Only keep the phone's scene and ending once the timer really started.
+      if (reply && reply.ok) {
+        const patch = {};
+        if (SCENES.includes(body.scene)) patch.scene = body.scene;
+        if (ENDINGS.includes(body.ending)) patch.ending = body.ending;
+        if (Object.keys(patch).length) deps.saveSettings(patch);
+      }
       return send(res, reply && reply.ok ? 200 : 400, Object.assign({}, reply, state()));
     }
     if (route === '/api/settings') {
@@ -282,21 +307,49 @@ function createRemote(deps, { host = '0.0.0.0', port = PORT, now = Date.now, int
     });
   }
 
-  async function enable() {
-    if (server) return { ok: true, port: boundPort };
+  // Each disable() bumps this, so an enable() still starting knows it was turned off.
+  let generation = 0;
+  let starting = null;
+
+  async function start(gen) {
     for (let i = 0; i < PORT_TRIES; i++) {
+      let s;
       try {
-        server = await listen(port + (port === 0 ? 0 : i));
-        boundPort = server.address().port;
-        return { ok: true, port: boundPort };
+        s = await listen(port + (port === 0 ? 0 : i));
       } catch (e) {
         if (e.code !== 'EADDRINUSE' || port === 0) { log('Phone remote could not start: ' + e.message); return { ok: false, error: e.message }; }
+        continue;
       }
+      if (gen !== generation) {
+        // Switched off while it was starting: don't leave it listening.
+        await new Promise((resolve) => s.close(() => resolve()));
+        return { ok: false, cancelled: true, error: 'Turned off.' };
+      }
+      server = s;
+      boundPort = s.address().port;
+      return { ok: true, port: boundPort };
     }
     return { ok: false, error: 'No free port.' };
   }
 
+  function enable() {
+    if (server) return Promise.resolve({ ok: true, port: boundPort });
+    // Off-then-on while an older start is still running: wait for it, then start
+    // again, unless it was switched off again meanwhile (the last call wins).
+    if (starting && starting.gen !== generation) {
+      const wanted = generation;
+      return starting.then(() => (wanted === generation ? enable() : { ok: false, cancelled: true, error: 'Turned off.' }));
+    }
+    if (!starting) {
+      const gen = generation;
+      starting = start(gen).finally(() => { starting = null; });
+      starting.gen = gen;
+    }
+    return starting;
+  }
+
   function disable() {
+    generation++;
     pairing = null;
     if (!server) return Promise.resolve();
     const s = server;

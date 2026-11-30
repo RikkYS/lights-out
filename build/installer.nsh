@@ -10,6 +10,93 @@
   StrCpy $isForceCurrentInstall "1"
 !macroend
 
+!include FileFunc.nsh ; ${DirState}, ${GetFileName}; included once even if electron-builder has it too
+
+; ---- The app's own files ------------------------------------------------------
+; Everything electron-builder puts in the install folder, top level only.
+; test/installer-folder.test.js checks this list against a real build.
+!macro loAppEntries M
+  !insertmacro ${M} "${APP_EXECUTABLE_FILENAME}"
+  !insertmacro ${M} "${UNINSTALL_FILENAME}"
+  !insertmacro ${M} "LICENSE.electron.txt"
+  !insertmacro ${M} "LICENSES.chromium.html"
+  !insertmacro ${M} "chrome_100_percent.pak"
+  !insertmacro ${M} "chrome_200_percent.pak"
+  !insertmacro ${M} "resources.pak"
+  !insertmacro ${M} "d3dcompiler_47.dll"
+  !insertmacro ${M} "dxcompiler.dll"
+  !insertmacro ${M} "dxil.dll"
+  !insertmacro ${M} "electron_wer.dll"
+  !insertmacro ${M} "ffmpeg.dll"
+  !insertmacro ${M} "libEGL.dll"
+  !insertmacro ${M} "libGLESv2.dll"
+  !insertmacro ${M} "vk_swiftshader.dll"
+  !insertmacro ${M} "vulkan-1.dll"
+  !insertmacro ${M} "vk_swiftshader_icd.json"
+  !insertmacro ${M} "icudtl.dat"
+  !insertmacro ${M} "snapshot_blob.bin"
+  !insertmacro ${M} "v8_context_snapshot.bin"
+  !insertmacro ${M} "locales"
+  !insertmacro ${M} "resources"
+!macroend
+
+!macro loMatchEntry NAME
+  ${If} $R8 == "${NAME}"
+    StrCpy $R9 1
+  ${EndIf}
+!macroend
+
+; OUT = 1 if DIR is missing, empty, or is an install of the app: it holds only the
+; app's own files AND the app or its uninstaller (so a user's own folder that just
+; happens to be called "resources" or "locales" never counts); else 0.
+; OUT must not be $R7, $R8 or $R9.
+!macro loFolderIsOurs DIR OUT
+  Push $R7
+  Push $R8
+  Push $R9
+  StrCpy ${OUT} 1
+  ${DirState} "${DIR}" $R9
+  ${If} $R9 == 1
+  ${AndIfNot} ${FileExists} "${DIR}\${APP_EXECUTABLE_FILENAME}"
+  ${AndIfNot} ${FileExists} "${DIR}\${UNINSTALL_FILENAME}"
+    StrCpy ${OUT} 0
+  ${EndIf}
+  ClearErrors
+  FindFirst $R7 $R8 "${DIR}\*"
+  ${DoUntil} ${Errors}
+    ${If} $R8 != "."
+    ${AndIf} $R8 != ".."
+    ${AndIf} $R8 != ""
+      StrCpy $R9 0
+      !insertmacro loAppEntries loMatchEntry
+      ${If} $R9 == 0
+        StrCpy ${OUT} 0
+      ${EndIf}
+    ${EndIf}
+    ClearErrors
+    FindNext $R7 $R8
+  ${Loop}
+  ${If} $R7 != ""
+    FindClose $R7
+  ${EndIf}
+  Pop $R9
+  Pop $R8
+  Pop $R7
+!macroend
+
+!macro loRemoveEntry NAME
+  Delete "$INSTDIR\${NAME}"
+  RMDir /r "$INSTDIR\${NAME}"
+!macroend
+
+; Uninstall (also run on every update): remove only the app's own files, then the
+; folder only if it is empty, never the whole folder with whatever else is in it.
+!macro customRemoveFiles
+  SetOutPath $TEMP
+  !insertmacro loAppEntries loRemoveEntry
+  RMDir "$INSTDIR"
+!macroend
+
 !ifndef BUILD_UNINSTALLER
 
 !define LO_BG "0F1430"
@@ -41,9 +128,44 @@
   SendMessage ${OUT} ${WM_SETFONT} ${FONT} 1
 !macroend
 
+; The install folder for a folder the user picked ($0, no trailing "\").
+; Leaves the folder in $0, or "" when it refuses. test/installer-folder.test.js runs it.
+; The uninstaller (also run on every update) deletes the whole install folder,
+; so never install straight into a folder that holds anything else:
+; use the chosen folder only if it is named "Lights Out" AND is new, empty or an
+; earlier install; otherwise make a "Lights Out" folder inside it.
+!macro loPickFolder
+  ${GetFileName} $0 $1
+  ${If} $1 == "${APP_FILENAME}"
+    !insertmacro loFolderIsOurs $0 $2
+    ${If} $2 == 0
+      StrCpy $0 "$0\${APP_FILENAME}"
+    ${EndIf}
+  ${Else}
+    StrCpy $0 "$0\${APP_FILENAME}"
+  ${EndIf}
+  ; Even that folder may already exist with other files in it: refuse.
+  !insertmacro loFolderIsOurs $0 $2
+  ${If} $2 == 0
+    MessageBox MB_OK|MB_ICONEXCLAMATION "$0 already has other files in it.$\r$\n$\r$\nPick a different folder. Lights Out needs a folder of its own." /SD IDOK
+    StrCpy $0 ""
+  ${EndIf}
+!macroend
+
 !macro customInit
   StrCpy $loDesktop 1
   StrCpy $loStartup 0
+  ; Updating first runs the OLD uninstaller, and 1.0.0's deletes its whole install
+  ; folder. If an earlier install sits in a folder with other files in it, stop
+  ; here, before anything is removed.
+  ReadRegStr $R0 HKCU "${INSTALL_REGISTRY_KEY}" InstallLocation
+  ${If} $R0 != ""
+    !insertmacro loFolderIsOurs $R0 $R1
+    ${If} $R1 == 0
+      MessageBox MB_OK|MB_ICONSTOP "Lights Out is installed in:$\r$\n$R0$\r$\n$\r$\nThat folder also has other files in it. Updating would remove the whole folder, so the installer will stop here.$\r$\n$\r$\nMove your own files out of that folder, then run this installer again." /SD IDOK
+      Quit
+    ${EndIf}
+  ${EndIf}
 !macroend
 
 ; Inserted just before the installing page: the confirm page lives here, after
@@ -51,7 +173,7 @@
 ; is not overwritten.
 !macro customPageAfterChangeDir
   !include nsDialogs.nsh
-  !include StrContains.nsh
+  !include FileFunc.nsh
 
   Var loDesktop
   Var loStartup
@@ -232,9 +354,9 @@
     ${If} $2 == "\"
       StrCpy $0 $0 -1
     ${EndIf}
-    ${StrContains} $1 "${APP_FILENAME}" $0
-    ${If} $1 == ""
-      StrCpy $0 "$0\${APP_FILENAME}"
+    !insertmacro loPickFolder
+    ${If} $0 == ""
+      Return
     ${EndIf}
     StrCpy $INSTDIR $0
     ${NSD_SetText} $loPath "Installs to $INSTDIR"

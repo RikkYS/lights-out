@@ -127,14 +127,18 @@ test('unsaved titles are detected', () => {
     '*Untitled - Notepad', 'notes.txt*', '*new 1 - Notepad++', '● main.js - lights-out - Visual Studio Code',
     'poster.psd @ 100% (RGB/8) *', 'drawing.svg* - Inkscape', 'Document1 - Word', 'Document - Word',
     'Book1 - Excel', 'Presentation2 - PowerPoint', 'Document3  -  Compatibility Mode - Word'.replace('  -  Compatibility Mode', ' [Compatibility Mode]'),
-    'Report (Unsaved) - Excel', 'Plan [AutoRecovered] - Word', 'Document1 - Microsoft Word'
+    'Report (Unsaved) - Excel', 'Plan [AutoRecovered] - Word', 'Document1 - Microsoft Word',
+    // Never-saved files in other apps, and Office in other languages.
+    'Untitled - Paint', 'Untitled-1 - Krita', 'Untitled 2 - Paint 3D', 'Dokument1 - Word', 'Documento1 - Word',
+    'Mappe1 - Excel', 'Libro1 - Excel', 'Classeur1 - Excel', 'Präsentation1 - PowerPoint', 'Présentation1 - PowerPoint'
   ]) assert.equal(unsaved.looksUnsaved(title), true, title);
 });
 
 test('ordinary titles are not flagged', () => {
   for (const title of [
     'Untitled - Notepad', 'main.js - Visual Studio Code', 'Holiday plan.docx - Word', 'Budget.xlsx - Excel',
-    'Document settings - Google Chrome', 'How to use * in regex - Search', 'Lights Out', 'Program Manager', '', '   ', null
+    'Document settings - Google Chrome', 'How to use * in regex - Search', 'Lights Out', 'Program Manager', '', '   ', null,
+    'Untitled', 'Untitled Goose Game', 'Mappe - Excel', 'Dokumente - File Explorer', 'Documentary night - YouTube'
   ]) assert.equal(unsaved.looksUnsaved(title), false, String(title));
 });
 
@@ -149,7 +153,12 @@ test('unsaved verdict fails safe', () => {
 test('power commands are fixed argument lists', () => {
   assert.deepEqual(power.commandFor('shutdown', 'C:\\Windows'), { file: 'C:\\Windows\\System32\\shutdown.exe', args: ['/s', '/t', '0'] });
   assert.deepEqual(power.commandFor('hibernate', 'C:\\Windows').args, ['/h']);
-  assert.deepEqual(power.commandFor('sleep', 'C:\\Windows'), { file: 'C:\\Windows\\System32\\rundll32.exe', args: ['powrprof.dll,SetSuspendState', '0,1,0'] });
+  // Sleep: the bundled sleep.ps1 (rundll32 SetSuspendState can hibernate and never reports failure).
+  assert.deepEqual(power.commandFor('sleep', 'C:\\Windows'), {
+    file: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
+    args: ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File'],
+    script: 'sleep'
+  });
   assert.throws(() => power.commandFor('toString'));
   assert.throws(() => power.commandFor('reboot'));
   const first = power.commandFor('shutdown');
@@ -189,6 +198,12 @@ test('sampling the watched program', () => {
   assert.deepEqual(activity.sampleOf([], 'steam'), { ok: false });
   assert.deepEqual(activity.sampleOf(null, 'steam'), { ok: false });
   assert.equal(activity.sampleOf([row('admin', 0, 0, { unreadable: true })], 'admin').idle, false);
+  // One quiet copy we can read plus one we can't (or one that just started): the
+  // hidden one may be doing the work, so it is not quiet.
+  const mixed = [row('worker', 0, 0), row('worker', 0, 0, { unreadable: true })];
+  assert.deepEqual(activity.sampleOf(mixed, 'worker'), { ok: true, running: true, idle: false });
+  // Other programs' hidden copies don't matter.
+  assert.equal(activity.sampleOf([row('steam', 0, 0), row('svchost', 0, 0, { unreadable: true })], 'steam').idle, true);
 });
 
 const idleSnap = (patch) => Object.assign({

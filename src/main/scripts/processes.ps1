@@ -48,7 +48,8 @@ $rows = @(foreach ($p in [Diagnostics.Process]::GetProcesses()) {
        cpu = [Math]::Round([Math]::Max(0, $r[0] - $a[0]) / 1e7 / $seconds * 100, 2)
        io = [Math]::Round([Math]::Max(0, $r[1] - $a[1]) / $seconds) }
   } else {
-    # Protected process: still listed, so "has it exited?" stays correct.
+    # Protected, or started during the reading: still listed, so "has it exited?"
+    # stays correct, and "When done" treats it as busy.
     @{ name = $p.ProcessName; cpu = 0; io = 0; unreadable = $true }
   }
 })

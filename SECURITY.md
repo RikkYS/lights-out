@@ -9,7 +9,8 @@ before it's public. You'll get an answer as soon as possible.
 ## What Lights Out can do on your PC
 
 - It runs **Windows' own commands** to shut down, sleep or hibernate:
-  `shutdown /s /t 0`, `shutdown /h` and `rundll32.exe powrprof.dll,SetSuspendState`.
+  `shutdown /s /t 0`, `shutdown /h`, and for sleep a bundled PowerShell script
+  (`sleep.ps1`) that asks Windows to suspend.
   Nothing else is run with your rights, and it never asks for admin rights.
 - It reads **window titles** to look for unsaved work, and the **list of running
   programs** for "When done". This stays on your PC.

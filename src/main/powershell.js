@@ -4,7 +4,7 @@
 const childProcess = require('child_process');
 const path = require('path');
 
-const SCRIPTS = ['windows', 'processes'];
+const SCRIPTS = ['windows', 'processes', 'sleep'];
 
 function scriptPath(name) {
   if (!SCRIPTS.includes(name)) throw new Error('Unknown script: ' + name);
@@ -35,4 +35,4 @@ function runScript(name, { env = {}, timeout = 12000, execFile = childProcess.ex
   });
 }
 
-module.exports = { runScript, scriptPath };
+module.exports = { runScript, scriptPath, SCRIPTS };

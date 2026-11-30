@@ -66,6 +66,14 @@ function showWindow({ focus = true } = {}) {
   } else if (!win.isVisible()) win.showInactive();
 }
 
+/** What closing the window does: 'quit', 'hide' (a timer runs) or 'tray' (the phone remote is on). */
+function onClose({ quitting, timerActive, remoteOn }) {
+  if (quitting) return 'quit';
+  if (timerActive) return 'hide';
+  if (remoteOn) return 'tray'; // the phone must still reach it
+  return 'quit';
+}
+
 // Minimizing sends the app to the tray (the moon by the clock), not the
 // taskbar. The first time ever, a notification says where it went: Windows
 // often tucks tray icons away behind the ^ arrow.
@@ -144,12 +152,14 @@ function createWindow() {
     win.webContents.setZoomFactor(fit.zoom);
     if (!startedHidden) win.show();
   });
-  // Closing while a timer runs hides to the tray instead.
+  // Closing while a timer runs, or while the phone remote is on (so the phone can
+  // still reach it), hides to the tray instead. Quit from the tray menu.
   win.on('close', (event) => {
-    if (!quitting && controller.isActive()) {
-      event.preventDefault();
-      win.hide();
-    }
+    const what = onClose({ quitting, timerActive: controller.isActive(), remoteOn: !!(remote && remote.isOn()) });
+    if (what === 'quit') return;
+    event.preventDefault();
+    if (what === 'hide') win.hide();
+    else hideToTray();
   });
   // Minimized from the taskbar or with Win+Down: to the tray as well.
   win.on('minimize', () => hideToTray());
@@ -336,7 +346,8 @@ async function setRemote(on) {
   if (!remote) return;
   if (on) {
     const r = await remote.enable();
-    remoteError = r.ok ? null : 'The phone remote could not start: ' + r.error;
+    // Switched off again before it finished starting: that's not an error.
+    remoteError = r.ok || r.cancelled ? null : 'The phone remote could not start: ' + r.error;
   } else {
     remoteError = null;
     await remote.disable();
@@ -461,4 +472,4 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(init);
 }
 
-module.exports = { trusted };
+module.exports = { trusted, onClose };

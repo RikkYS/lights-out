@@ -9,15 +9,18 @@
   const COMMANDS = Object.freeze({
     shutdown: Object.freeze({ exe: 'shutdown.exe', args: Object.freeze(['/s', '/t', '0']) }),
     hibernate: Object.freeze({ exe: 'shutdown.exe', args: Object.freeze(['/h']) }),
-    // Note: Windows may hibernate instead of sleeping when hibernation is on.
-    sleep: Object.freeze({ exe: 'rundll32.exe', args: Object.freeze(['powrprof.dll,SetSuspendState', '0,1,0']) })
+    // Sleep runs the bundled sleep.ps1 (path added by the main process): it really
+    // sleeps and reports failure, unlike rundll32 powrprof.dll,SetSuspendState.
+    sleep: Object.freeze({ exe: 'WindowsPowerShell\\v1.0\\powershell.exe', args: Object.freeze(['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File']), script: 'sleep' })
   });
 
   function commandFor(action, systemRoot) {
     if (!Object.prototype.hasOwnProperty.call(COMMANDS, action)) throw new Error('Unknown power action: ' + action);
     const c = COMMANDS[action];
     const root = String(systemRoot || 'C:\\Windows').replace(/[\\/]+$/, '');
-    return { file: root + '\\System32\\' + c.exe, args: c.args.slice() };
+    const command = { file: root + '\\System32\\' + c.exe, args: c.args.slice() };
+    if (c.script) command.script = c.script; // a bundled script, run with -File
+    return command;
   }
 
   /**

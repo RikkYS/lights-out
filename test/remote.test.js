@@ -12,11 +12,11 @@ const { createRemote, isPrivate, isLocalHost, homeAddresses, phoneName } = requi
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lights-out-remote-'));
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 
-function request(port, method, route, { headers = {}, body, host } = {}) {
+function request(port, method, route, { headers = {}, body, host, from } = {}) {
   return new Promise((resolve, reject) => {
     const data = body === undefined ? null : Buffer.from(typeof body === 'string' ? body : JSON.stringify(body));
     const req = http.request({
-      host: '127.0.0.1', port, method, path: route,
+      host: '127.0.0.1', port, method, path: route, localAddress: from,
       headers: Object.assign({ Host: host || '127.0.0.1:' + port }, data ? { 'Content-Length': data.length } : {}, headers)
     }, (res) => {
       const chunks = [];
@@ -194,6 +194,76 @@ test('switching it off closes the port', async () => {
   assert.deepEqual(remote.pairingInfo(), { on: false, phones: 0 });
 });
 
+
+test('pairing: one device guessing does not lock out the others', async () => {
+  const { remote } = makeRemote();
+  const { port } = await remote.enable();
+  try {
+    const code = codeOf(remote.pairingInfo());
+    for (let i = 0; i < 8; i++) await request(port, 'POST', '/api/pair', { headers: json(), body: { code: 'GUESS' + i + 'AAAA' }, from: '127.0.0.2' });
+    assert.equal((await request(port, 'POST', '/api/pair', { headers: json(), body: { code: 'ANYTHING12' }, from: '127.0.0.2' })).status, 429, 'the guesser is locked');
+    assert.equal((await request(port, 'POST', '/api/pair', { headers: json(), body: { code } })).status, 200, 'the real phone still pairs');
+  } finally {
+    await remote.disable();
+  }
+});
+
+test('pairing: a code with non-English letters is just a wrong code', async () => {
+  const { remote } = makeRemote();
+  const { port } = await remote.enable();
+  try {
+    remote.pairingInfo();
+    const r = await request(port, 'POST', '/api/pair', { headers: json(), body: { code: 'ÄÖÜßéèàçñø' } });
+    assert.equal(r.status, 403);
+  } finally {
+    await remote.disable();
+  }
+});
+
+test('the API: a start that fails changes nothing, and lengths match the app', async () => {
+  const { remote, calls } = makeRemote({ start: async (r) => { calls.start.push(r); return { ok: false, error: 'A timer is already running.' }; } });
+  const { port } = await remote.enable();
+  try {
+    const { token } = (await request(port, 'POST', '/api/pair', { headers: json(), body: { code: codeOf(remote.pairingInfo()) } })).json;
+    const r = await request(port, 'POST', '/api/start', { headers: json(token), body: { minutes: 30, ending: 'sleep', scene: 'cat' } });
+    assert.equal(r.status, 400);
+    assert.deepEqual(calls.saved, [], 'scene and ending are kept only when the timer starts');
+    for (const minutes of [1, 14, 20, 0, -15, 735, 30.5, '30', null]) {
+      const bad = await request(port, 'POST', '/api/start', { headers: json(token), body: { minutes, ending: 'sleep' } });
+      assert.equal(bad.status, 400, String(minutes));
+    }
+    assert.equal(calls.start.length, 1, 'bad lengths never reach the timer');
+  } finally {
+    await remote.disable();
+  }
+});
+
+test('switching it off while it is still starting leaves it off', async () => {
+  const { remote } = makeRemote();
+  const starting = remote.enable();
+  await remote.disable();
+  assert.deepEqual(await starting, { ok: false, cancelled: true, error: 'Turned off.' });
+  assert.equal(remote.isOn(), false);
+  // On, off, on, off in a row: the last call wins, so it ends up off.
+  const a = remote.enable();
+  remote.disable();
+  const b = remote.enable();
+  await remote.disable();
+  await a;
+  assert.equal((await b).cancelled, true);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(remote.isOn(), false, 'nothing left listening');
+  // Off, then on again, while the first start is still running: it ends up on.
+  const first = remote.enable();
+  remote.disable();
+  const second = remote.enable();
+  await first;
+  const on = await second;
+  assert.equal(on.ok, true);
+  assert.equal(remote.isOn(), true);
+  await remote.disable();
+});
+
 // ---- the real phone page --------------------------------------------------
 
 test('the phone page: pair, start, add time, cancel, scenes, offline, forgotten', async () => {
@@ -276,6 +346,18 @@ test('the phone page: pair, start, add time, cancel, scenes, offline, forgotten'
     assert.match(await page.textContent('#pairError'), /forgotten/);
     assert.deepEqual(errors, []);
     await context.close();
+
+    // Safari words a lost connection "Load failed"; the phone still explains it.
+    const safari = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    await safari.addInitScript(() => {
+      const real = window.fetch;
+      window.fetch = (url, opts) => (String(url).includes('/api/pair') ? Promise.reject(new TypeError('Load failed')) : real(url, opts));
+    });
+    const sp = await safari.newPage();
+    await sp.goto('http://127.0.0.1:' + port2 + '/#pair=' + codeOf(remote.pairingInfo()));
+    await sp.waitForSelector('#pairView:not([hidden])', { timeout: 8000 });
+    await sp.waitForFunction(() => /Could not reach your PC/.test(document.getElementById('pairError').textContent));
+    await safari.close();
   } finally {
     clearInterval(ticker);
     await remote.disable();
