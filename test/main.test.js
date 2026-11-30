@@ -266,6 +266,12 @@ test('Start with Windows: the installed app registers itself, hidden; a dev run 
     assert.deepEqual(state.login.at(-1), { openAtLogin: false, args: ['--hidden'] });
     await invoke('save-settings', { sound: true });
     assert.equal(state.login.length, 2, 'other settings leave it alone');
+    // The portable version registers the portable file, not its temporary copy.
+    process.env.PORTABLE_EXECUTABLE_FILE = 'D:\\Tools\\Lights-Out-Portable-1.0.0.exe';
+    await invoke('save-settings', { startWithWindows: true });
+    assert.deepEqual(state.login.at(-1), { openAtLogin: true, args: ['--hidden'], path: 'D:\\Tools\\Lights-Out-Portable-1.0.0.exe' });
+    await invoke('save-settings', { startWithWindows: false });
+    delete process.env.PORTABLE_EXECUTABLE_FILE;
   } finally {
     app.isPackaged = false;
   }

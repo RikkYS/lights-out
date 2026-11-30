@@ -29,4 +29,5 @@
   with the version and a Check for updates button (only checks when you press it).
 - Phone remote: pair with a QR code and control the timer from your phone's browser
   on your home Wi-Fi.
-- A one-page installer for your account only (no admin rights).
+- A one-page installer for your account only (no admin rights), and a portable
+  version: one file, no install.

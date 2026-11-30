@@ -91,10 +91,20 @@ function hideToTray() {
 const LOGIN_ARGS = ['--hidden'];
 const startedHidden = process.argv.includes('--hidden');
 
+/**
+ * Where Windows should start it from. The portable version runs from a temporary
+ * copy, so it registers the portable file itself (electron-builder names it in
+ * PORTABLE_EXECUTABLE_FILE); the installed app uses its own path as usual.
+ */
+function loginItem(extra = {}) {
+  const portable = process.env.PORTABLE_EXECUTABLE_FILE;
+  return Object.assign({ args: LOGIN_ARGS }, portable ? { path: portable } : {}, extra);
+}
+
 function applyStartWithWindows(on) {
   if (!app.isPackaged || typeof app.setLoginItemSettings !== 'function') return;
   try {
-    app.setLoginItemSettings({ openAtLogin: !!on, args: LOGIN_ARGS });
+    app.setLoginItemSettings(loginItem({ openAtLogin: !!on }));
   } catch (e) {
     console.warn('Could not change Start with Windows: ' + e.message);
   }
@@ -104,7 +114,7 @@ function applyStartWithWindows(on) {
 function syncStartWithWindows() {
   if (!app.isPackaged || typeof app.getLoginItemSettings !== 'function') return;
   try {
-    const on = !!app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin;
+    const on = !!app.getLoginItemSettings(loginItem()).openAtLogin;
     if (on !== store.get().startWithWindows) store.update({ startWithWindows: on });
   } catch (e) {
     console.warn('Could not read Start with Windows: ' + e.message);

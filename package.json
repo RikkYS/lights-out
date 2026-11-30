@@ -19,7 +19,7 @@
     "test": "node --test \"test/*.test.js\"",
     "test:ui": "node test/ui/run.js",
     "icon": "node scripts/make-icon.js",
-    "dist": "electron-builder --win nsis --x64",
+    "dist": "electron-builder --win nsis portable --x64",
     "dist:folder": "electron-builder --win dir --x64"
   },
   "dependencies": {
@@ -61,17 +61,28 @@
           "arch": [
             "x64"
           ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
         }
       ]
     },
     "nsis": {
       "oneClick": false,
       "perMachine": false,
-      "allowToChangeInstallationDirectory": false
+      "allowToChangeInstallationDirectory": false,
+      "artifactName": "Lights-Out-Setup-${version}.${ext}"
     },
     "electronLanguages": [
       "en-US"
-    ]
+    ],
+    "portable": {
+      "artifactName": "Lights-Out-Portable-${version}.${ext}",
+      "unpackDirName": "Lights-Out-Portable"
+    }
   },
   "engines": {
     "node": ">=22"

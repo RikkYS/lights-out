@@ -14,7 +14,7 @@
 
 ## Get started in 3 steps
 
-1. Download **Lights-Out-Setup** from [Releases](../../releases/latest) and run it.
+1. Download **Lights-Out-Setup** from [Releases](../../releases/latest) and run it. No install wanted? Get **Lights-Out-Portable** instead and just open it.
 2. Pick a timer: **15, 30, 60 minutes**, a **clock time**, or **when a program is done**.
 3. Go to sleep. You get a warning first, then your PC shuts down, sleeps or hibernates.
 
@@ -63,10 +63,11 @@ Already in bed? Start, extend or cancel the timer from your phone's browser. It'
 - **Is it free?** Yes, and open source (MIT).
 - **Does it collect any data?** No. No analytics and no account. It only goes online when you press **Check for updates** in Settings, to ask GitHub for the latest version number.
 - **What do I need?** Windows 10 or 11 (64-bit). About 320 MB of disk space.
-- **"Windows protected your PC"?** The installer isn't code-signed yet. Click **More info → Run anyway**.
+- **Installer or portable?** The installer adds Start menu shortcuts and an uninstaller. The portable is one file you can run from anywhere, even a USB stick; it takes a few seconds longer to open. Both keep their settings in `%APPDATA%\Lights Out`.
+- **"Windows protected your PC"?** The app isn't code-signed yet. Click **More info → Run anyway**.
 - **Can it lose my work?** It tries hard not to. It looks for unsaved work in window titles and hibernates instead if it finds any, and shut down never forces programs closed. But some apps don't show unsaved changes in their title (an already-saved Word file you've edited, for example), so save anything important first.
 - **Does the phone remote work away from home?** No. Your phone has to be on the same Wi-Fi as the PC. It works on iPhone and Android, in the browser.
-- **How do I remove it?** Windows Settings → Apps → Lights Out → Uninstall.
+- **How do I remove it?** Windows Settings → Apps → Lights Out → Uninstall. For the portable, delete the file.
 - **Found a bug or have an idea?** [Open an issue](../../issues/new/choose). Security problems: please see [SECURITY.md](SECURITY.md).
 
 <details>
@@ -75,7 +76,7 @@ Already in bed? Start, extend or cancel the timer from your phone's browser. It'
 <pre><code>npm install
 npm start          # dry run: nothing really turns off
 npm test
-npm run dist       # builds the installer
+npm run dist       # builds the installer and the portable version
 </code></pre>
 <p>Node.js 22 or newer. See <a href="CONTRIBUTING.md">CONTRIBUTING.md</a>, <a href="CHANGELOG.md">CHANGELOG.md</a> and the release tests in <a href="TESTING.md">TESTING.md</a>.</p>
 </details>
