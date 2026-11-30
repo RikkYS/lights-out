@@ -43,6 +43,12 @@ Already in bed? Start, extend or cancel the timer from your phone's browser. It'
   <img src="docs/phone.png" alt="Pair once: on the PC, Settings shows a QR code; on the phone, the same scene and timer with +15 min and Cancel">
 </p>
 
+## What "When done" works with
+
+<p align="center">
+  <img src="docs/whendone.png" alt="When done waits for a program to close or go quiet for 2 minutes. Works great: game downloads, video exports, installers and backups, a film in a video player. Use a countdown instead for music like Spotify, videos in a browser, games left at the menu and Windows Update.">
+</p>
+
 <details>
 <summary><b>More pictures</b>: the three timers, four scenes, settings and the installer</summary>
 <br>
