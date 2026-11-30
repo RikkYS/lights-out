@@ -19,16 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----------------------------------------------------------------------------
-
-This licence covers the code. The sound recordings in src/audio/ are not
-covered by it; they keep their own licences, listed in src/audio/CREDITS.md:
-
-- cat.ogg  - "Cat purring" by Peter Hull, CC BY-SA 4.0
-- moon.ogg - "Audio Hörbild Grillenzirpen - nachts um 3 im Föhrenwald Mödling"
-             by DrTrumpet, CC BY-SA 4.0
-- rain.ogg - "Rain against the window" by cori, public domain
-
-The Outfit and Instrument Serif fonts are installed by npm and are under the
-SIL Open Font License 1.1.
